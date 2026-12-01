@@ -1,5 +1,5 @@
 # Copyright (c) 2026 Manuel Hilgert <hilman2@gmail.com>
-"""The netted totals, their cost, and the balance of the open interval."""
+"""The netted totals, their cost, the energy credit and the balance of the open interval."""
 
 from __future__ import annotations
 
@@ -37,6 +37,13 @@ class NetBillingSensorDescription(SensorEntityDescription):
     """Whether the value changes with every meter reading, not only with a booking."""
     priced_side: Side | None = None
     """The sensor exists only while this side has a price."""
+    needs_credit: bool = False
+    """The sensor exists only while netted export is kept as a credit."""
+
+
+def _rounded(value: float | None) -> float | None:
+    """``value`` without the noise of float arithmetic."""
+    return None if value is None else round(value, 6)
 
 
 def _iso(moment: datetime | None) -> str | None:
@@ -58,8 +65,21 @@ def _last_interval_attributes(engine: NettingEngine) -> dict[str, Any]:
         "interval_start": booking.start.isoformat(),
         "interval_end": booking.end.isoformat(),
         "outcome": str(booking.outcome),
-        "import_price": booking.import_price,
-        "export_price": booking.export_price,
+        "import_price": _rounded(booking.import_price),
+        "export_price": _rounded(booking.export_price),
+        "credit_used": _rounded(booking.credit_used),
+        "credit_added": _rounded(booking.credit_added),
+    }
+
+
+def _credit_attributes(engine: NettingEngine) -> dict[str, Any]:
+    ledger = engine.ledger
+    # The lots are sorted by expiry, and a credit that never expires is last.
+    lot = ledger.credit_lots[0] if ledger.credit_lots else None
+    return {
+        "next_expiry": _iso(lot.expires if lot is not None else None),
+        "next_expiry_kwh": None if lot is None or lot.expires is None else _rounded(lot.kwh),
+        "expired": _rounded(ledger.credit_expired),
     }
 
 
@@ -76,7 +96,7 @@ SENSORS: tuple[NetBillingSensorDescription, ...] = (
         state_class=SensorStateClass.TOTAL_INCREASING,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         suggested_display_precision=3,
-        value_fn=lambda engine: engine.ledger.billed_import,
+        value_fn=lambda engine: engine.ledger.netted_import,
     ),
     NetBillingSensorDescription(
         key="netted_export",
@@ -85,7 +105,28 @@ SENSORS: tuple[NetBillingSensorDescription, ...] = (
         state_class=SensorStateClass.TOTAL_INCREASING,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         suggested_display_precision=3,
-        value_fn=lambda engine: engine.ledger.billed_export,
+        value_fn=lambda engine: engine.ledger.netted_export,
+    ),
+    NetBillingSensorDescription(
+        key="billed_import",
+        translation_key="billed_import",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=3,
+        value_fn=lambda engine: engine.ledger.billed_import,
+        needs_credit=True,
+    ),
+    NetBillingSensorDescription(
+        key="energy_credit",
+        translation_key="energy_credit",
+        device_class=SensorDeviceClass.ENERGY_STORAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=3,
+        value_fn=lambda engine: engine.ledger.credit,
+        attributes_fn=_credit_attributes,
+        needs_credit=True,
     ),
     NetBillingSensorDescription(
         key="import_cost",
@@ -138,11 +179,15 @@ async def async_setup_entry(
 ) -> None:
     """Add the sensors of one meter pair."""
     engine = entry.runtime_data
+    settings = engine.settings
     async_add_entities(
         NetBillingSensor(engine, description)
         for description in SENSORS
-        if description.priced_side is None
-        or engine.settings.pricing(description.priced_side).mode is not PriceMode.NONE
+        if (
+            description.priced_side is None
+            or settings.pricing(description.priced_side).mode is not PriceMode.NONE
+        )
+        and (not description.needs_credit or settings.credit is not None)
     )
 
 
@@ -177,8 +222,7 @@ class NetBillingSensor(SensorEntity):
     @property
     def native_value(self) -> float | None:
         """The value from the engine, without the noise of float arithmetic."""
-        value = self.entity_description.value_fn(self._engine)
-        return None if value is None else round(value, 6)
+        return _rounded(self.entity_description.value_fn(self._engine))
 
     @property
     def extra_state_attributes(self) -> Mapping[str, Any] | None:

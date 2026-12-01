@@ -28,6 +28,8 @@ async def async_get_config_entry_diagnostics(
             "end": booking.end.isoformat(),
             "outcome": str(booking.outcome),
             "net_kwh": booking.net_kwh,
+            "credit_used": booking.credit_used,
+            "credit_added": booking.credit_added,
             "import_price": booking.import_price,
             "export_price": booking.export_price,
         },

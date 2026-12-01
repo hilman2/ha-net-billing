@@ -19,6 +19,21 @@
           "export_price_mode": "Con un precio, un sensor suma por intervalo el coste (importación) o la compensación (exportación)."
         },
         "sections": {
+          "rules": {
+            "name": "Reglas de compensación",
+            "data": {
+              "export_offset": "Ratio de compensación de la exportación",
+              "credit": "Guardar la exportación neta como crédito de energía",
+              "credit_ratio": "Crédito por kWh de exportación neta",
+              "credit_months": "Validez del crédito en meses"
+            },
+            "data_description": {
+              "export_offset": "Dentro de un intervalo, un kWh exportado compensa estos kWh importados. 1 compensa uno a uno.",
+              "credit": "La exportación neta se convierte en un crédito en kWh. La importación neta posterior se toma primero del crédito, y solo el resto se factura y se valora.",
+              "credit_ratio": "kWh de crédito por cada kWh de exportación neta, p. ej. 0,8. Solo con crédito de energía.",
+              "credit_months": "Meses que un crédito es válido, hasta el final del mismo día. 0 lo mantiene sin caducidad. Solo con crédito de energía."
+            }
+          },
           "advanced": {
             "name": "Avanzado",
             "data": {
@@ -69,7 +84,12 @@
       "same_entity": "La importación y la exportación deben ser dos sensores distintos.",
       "invalid_interval": "El intervalo debe ser un número entero de minutos que divida una hora exactamente: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 o 60.",
       "lead_too_long": "La antelación del cierre debe ser menor que la mitad del intervalo.",
-      "duplicate_pair": "Este par de contadores ya está configurado."
+      "duplicate_pair": "Este par de contadores ya está configurado.",
+      "invalid_offset": "La ratio de compensación de la exportación debe ser mayor que 0.",
+      "invalid_credit_ratio": "El crédito por kWh de exportación neta debe ser mayor que 0.",
+      "change_in_past": "Un cambio de precio debe estar en el futuro.",
+      "change_without_price": "Indica el nuevo precio del cambio.",
+      "invalid_change_time": "No se puede leer el momento del cambio."
     }
   },
   "options": {
@@ -90,6 +110,21 @@
           "export_price_mode": "Con un precio, un sensor suma por intervalo el coste (importación) o la compensación (exportación)."
         },
         "sections": {
+          "rules": {
+            "name": "Reglas de compensación",
+            "data": {
+              "export_offset": "Ratio de compensación de la exportación",
+              "credit": "Guardar la exportación neta como crédito de energía",
+              "credit_ratio": "Crédito por kWh de exportación neta",
+              "credit_months": "Validez del crédito en meses"
+            },
+            "data_description": {
+              "export_offset": "Dentro de un intervalo, un kWh exportado compensa estos kWh importados. 1 compensa uno a uno.",
+              "credit": "La exportación neta se convierte en un crédito en kWh. La importación neta posterior se toma primero del crédito, y solo el resto se factura y se valora.",
+              "credit_ratio": "kWh de crédito por cada kWh de exportación neta, p. ej. 0,8. Solo con crédito de energía.",
+              "credit_months": "Meses que un crédito es válido, hasta el final del mismo día. 0 lo mantiene sin caducidad. Solo con crédito de energía."
+            }
+          },
           "advanced": {
             "name": "Avanzado",
             "data": {
@@ -119,6 +154,24 @@
           "import_price_addend": "Se suma después del factor, por kWh, p. ej. peajes de red. Un valor negativo se resta."
         }
       },
+      "import_price_changes": {
+        "title": "Cambios de precio de la energía importada",
+        "description": "Cada cambio rige desde el momento indicado, en hora local. Los intervalos contabilizados antes conservan su precio. Para añadir un cambio, indica su momento y el nuevo precio; la página vuelve a aparecer para el siguiente. Deja el momento vacío para continuar.",
+        "data": {
+          "keep_changes": "Cambios programados",
+          "change_from": "Nuevo cambio desde",
+          "change_price": "Nuevo precio",
+          "change_factor": "Nuevo factor",
+          "change_addend": "Nuevo recargo"
+        },
+        "data_description": {
+          "keep_changes": "Desmarca un cambio para eliminarlo.",
+          "change_from": "Fecha y hora desde la que rige el cambio.",
+          "change_price": "Precio fijo por kWh desde ese momento.",
+          "change_factor": "Factor desde ese momento. Vacío mantiene el actual.",
+          "change_addend": "Recargo por kWh desde ese momento. Vacío mantiene el actual."
+        }
+      },
       "export_price": {
         "title": "Precio de la energía exportada",
         "description": "Los precios son por kWh en la moneda configurada en Home Assistant. Cada intervalo se valora con la media del precio durante el intervalo.",
@@ -134,13 +187,36 @@
           "export_price_factor": "El precio de la entidad se multiplica por este valor, p. ej. 0,01 para un precio en céntimos o 1,21 para añadir un 21 % de IVA.",
           "export_price_addend": "Se suma después del factor, por kWh, p. ej. peajes de red. Un valor negativo se resta."
         }
+      },
+      "export_price_changes": {
+        "title": "Cambios de precio de la energía exportada",
+        "description": "Cada cambio rige desde el momento indicado, en hora local. Los intervalos contabilizados antes conservan su precio. Para añadir un cambio, indica su momento y el nuevo precio; la página vuelve a aparecer para el siguiente. Deja el momento vacío para continuar.",
+        "data": {
+          "keep_changes": "Cambios programados",
+          "change_from": "Nuevo cambio desde",
+          "change_price": "Nuevo precio",
+          "change_factor": "Nuevo factor",
+          "change_addend": "Nuevo recargo"
+        },
+        "data_description": {
+          "keep_changes": "Desmarca un cambio para eliminarlo.",
+          "change_from": "Fecha y hora desde la que rige el cambio.",
+          "change_price": "Precio fijo por kWh desde ese momento.",
+          "change_factor": "Factor desde ese momento. Vacío mantiene el actual.",
+          "change_addend": "Recargo por kWh desde ese momento. Vacío mantiene el actual."
+        }
       }
     },
     "error": {
       "same_entity": "La importación y la exportación deben ser dos sensores distintos.",
       "invalid_interval": "El intervalo debe ser un número entero de minutos que divida una hora exactamente: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 o 60.",
       "lead_too_long": "La antelación del cierre debe ser menor que la mitad del intervalo.",
-      "duplicate_pair": "Este par de contadores ya está configurado."
+      "duplicate_pair": "Este par de contadores ya está configurado.",
+      "invalid_offset": "La ratio de compensación de la exportación debe ser mayor que 0.",
+      "invalid_credit_ratio": "El crédito por kWh de exportación neta debe ser mayor que 0.",
+      "change_in_past": "Un cambio de precio debe estar en el futuro.",
+      "change_without_price": "Indica el nuevo precio del cambio.",
+      "invalid_change_time": "No se puede leer el momento del cambio."
     }
   },
   "selector": {
@@ -167,6 +243,23 @@
       },
       "netted_export": {
         "name": "Exportación neta a la red"
+      },
+      "billed_import": {
+        "name": "Importación facturada de la red"
+      },
+      "energy_credit": {
+        "name": "Crédito de energía",
+        "state_attributes": {
+          "next_expiry": {
+            "name": "Próxima caducidad"
+          },
+          "next_expiry_kwh": {
+            "name": "Caduca a continuación"
+          },
+          "expired": {
+            "name": "Caducado en total"
+          }
+        }
       },
       "import_cost": {
         "name": "Coste de la importación neta"
@@ -208,6 +301,12 @@
           },
           "export_price": {
             "name": "Precio de exportación"
+          },
+          "credit_used": {
+            "name": "Tomado del crédito"
+          },
+          "credit_added": {
+            "name": "Añadido al crédito"
           }
         }
       }

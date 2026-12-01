@@ -76,6 +76,7 @@ class NettingEngine:
         self._lead = timedelta(seconds=settings.booking_lead)
         self._unsubscribe: list[CALLBACK_TYPE] = []
         self._cancel_timer: CALLBACK_TYPE | None = None
+        self._cancel_price_timer: CALLBACK_TYPE | None = None
         self._deferred = False
         self._next_end: datetime | None = None
         self._booking_listeners: list[Callable[[], None]] = []
@@ -99,16 +100,12 @@ class NettingEngine:
 
         now = dt_util.utcnow()
         for side in Side:
-            pricing = settings.pricing(side)
-            average = self._price_average(side)
-            if pricing.mode is PriceMode.NONE:
+            if settings.pricing(side).mode is PriceMode.NONE:
                 # A price left over from an earlier configuration must not
                 # price the intervals from now on.
                 self._set_price_average(side, PriceAverage())
-            elif pricing.mode is PriceMode.FIXED:
-                average.update(pricing.fixed, now)
             else:
-                average.update(self._price_reading(side), now)
+                self._price_average(side).update(self._price(side, now), now)
 
         self._unsubscribe.append(
             async_track_state_change_event(
@@ -127,15 +124,17 @@ class NettingEngine:
             )
         self._try_start(now)
         self._schedule(now + self._lead)
+        self._schedule_price_change(now)
 
     async def async_stop(self) -> None:
         """Stop watching and write the ledger."""
         for unsubscribe in self._unsubscribe:
             unsubscribe()
         self._unsubscribe.clear()
-        if self._cancel_timer is not None:
-            self._cancel_timer()
-            self._cancel_timer = None
+        for cancel in (self._cancel_timer, self._cancel_price_timer):
+            if cancel is not None:
+                cancel()
+        self._cancel_timer = self._cancel_price_timer = None
         await self._store.async_save(self.ledger.as_dict())
 
     @callback
@@ -166,11 +165,11 @@ class NettingEngine:
         return import_kwh, export_kwh
 
     def current_net(self) -> float | None:
-        """Import minus export in kWh since the open interval started."""
+        """The net in kWh of the open interval so far, as it would be booked now."""
         readings = self.readings()
         if readings is None:
             return None
-        return self.ledger.net_so_far(*readings)
+        return self.ledger.net_so_far(*readings, self.settings.export_offset)
 
     @callback
     def _on_reading(self, event: Event[EventStateChangedData]) -> None:
@@ -182,9 +181,34 @@ class NettingEngine:
     def _on_price(self, event: Event[EventStateChangedData]) -> None:
         now = dt_util.utcnow()
         for side in Side:
-            if self.settings.pricing(side).entity == event.data["entity_id"]:
-                self._price_average(side).update(self._price_reading(side), now)
+            pricing = self.settings.pricing(side)
+            if pricing.mode is PriceMode.ENTITY and pricing.entity == event.data["entity_id"]:
+                self._price_average(side).update(self._price(side, now), now)
         self._store.async_delay_save(self.ledger.as_dict, PRICE_SAVE_DELAY)
+
+    @callback
+    def _schedule_price_change(self, after: datetime) -> None:
+        """Wake up at the next scheduled price change of either side."""
+        starts = [
+            start
+            for side in Side
+            if (start := self.settings.pricing(side).next_change(after)) is not None
+        ]
+        if starts:
+            self._cancel_price_timer = async_track_point_in_utc_time(
+                self.hass, self._on_price_change, min(starts)
+            )
+
+    @callback
+    def _on_price_change(self, scheduled: datetime) -> None:
+        # The change took effect at ``scheduled``, even if the timer runs
+        # later, so the price average switches there.
+        self._cancel_price_timer = None
+        for side in Side:
+            if self.settings.pricing(side).mode is not PriceMode.NONE:
+                self._price_average(side).update(self._price(side, scheduled), scheduled)
+        self._store.async_delay_save(self.ledger.as_dict, PRICE_SAVE_DELAY)
+        self._schedule_price_change(scheduled)
 
     @callback
     def _try_start(self, now: datetime) -> None:
@@ -253,7 +277,16 @@ class NettingEngine:
                 end.isoformat(),
             )
             return
-        booking = self.ledger.close(*readings, now, end, self.settings.interval)
+        settings = self.settings
+        booking = self.ledger.close(
+            *readings,
+            now,
+            end,
+            settings.interval,
+            settings.export_offset,
+            settings.credit,
+            dt_util.get_default_time_zone(),
+        )
         if booking is not None:
             self._log_booking(booking)
         elif self.ledger.held:
@@ -326,9 +359,16 @@ class NettingEngine:
             return None
         return EnergyConverter.convert(value, unit, UnitOfEnergy.KILO_WATT_HOUR)
 
-    def _price_reading(self, side: Side) -> float | None:
-        """The price of ``side`` in the currency per kWh, factor and addend applied."""
+    def _price(self, side: Side, moment: datetime) -> float | None:
+        """The price of ``side`` at ``moment``, in the currency per kWh.
+
+        A price from an entity is its current state, converted to per kWh,
+        with the factor and the addend that hold at ``moment`` applied.
+        """
         pricing = self.settings.pricing(side)
+        terms = pricing.terms_at(moment)
+        if pricing.mode is PriceMode.FIXED:
+            return terms.fixed
         if pricing.entity is None or (number := self._number(pricing.entity)) is None:
             return None
         value, unit = number
@@ -337,7 +377,7 @@ class NettingEngine:
         per = unit.rsplit("/", 1)[-1].strip() if unit and "/" in unit else None
         if per in EnergyConverter.VALID_UNITS:
             value *= EnergyConverter.convert(1.0, UnitOfEnergy.KILO_WATT_HOUR, per)
-        return value * pricing.factor + pricing.addend
+        return value * terms.factor + terms.addend
 
     def _warn_once(self, key: str, message: str, *args: Any) -> None:
         if key not in self._warned:

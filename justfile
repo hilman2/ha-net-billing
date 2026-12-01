@@ -34,3 +34,8 @@ ha:
 # Stop the development Home Assistant. Its state stays in dev/config.
 ha-down:
     docker compose -f dev/compose.yml down
+
+# Render the icon and the logo into the brand folder from assets/icon.svg.
+# Needs the Lato font. CHROMIUM=<path> picks a browser other than Playwright's.
+brand:
+    uv run --no-project --with playwright python -I assets/render_brand.py
