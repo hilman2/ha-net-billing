@@ -9,8 +9,8 @@ hilman2/ha-sunspec2#200.
 ## Status
 
 Alpha (before 1.0): smoke tests only (seconds), no backward compatibility, no
-migrations. Rules in the global CLAUDE.md. The GitHub repo is private until
-the owner says otherwise.
+migrations. Rules in the global CLAUDE.md. The GitHub repo is public, MIT
+licensed.
 
 ## Commands
 
@@ -55,4 +55,6 @@ with HA 2026.10.4), so the two-step install of ha-sunspec2 is not needed.
   without reading it.
 - No presets per country or tariff (owner's decision). New rules become
   options the user sets.
-- CI (`.github/workflows/ci.yml`) skips every job while the repo is private.
+- CI (`.github/workflows/ci.yml`) runs on every pull request: the checks of
+  `just fast`, hassfest and the HACS validation. Every job is skipped if the
+  repo is made private again.

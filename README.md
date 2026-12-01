@@ -106,3 +106,7 @@ import minus raw export.
 [docs/how-it-works.md](docs/how-it-works.md) explains when an interval is
 booked, how prices are averaged, and what happens after a restart, a gap or
 a meter replacement.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
