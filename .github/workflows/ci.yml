@@ -1,0 +1,78 @@
+name: CI
+
+# The same checks as `just fast`, plus hassfest and the HACS validation.
+#
+# Every job is skipped while the repository is private: Actions minutes on
+# private repositories are limited, and the HACS validation needs a public
+# repository anyway. Locally `just fast` is the gate. The jobs start to run
+# by themselves once the repository is made public.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint (ruff)
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: pip install ruff
+      - run: ruff check custom_components tests
+      - run: ruff format --check custom_components tests
+
+  test:
+    name: mypy (strict) and pytest
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Resolve Home Assistant version
+        id: ha
+        # pytest-homeassistant-custom-component pins one exact Home Assistant
+        # release, and its newest version follows the next beta. The script
+        # picks the newest one that pins a final release, so the test target
+        # moves with what users run instead of going stale in this file.
+        run: python .github/scripts/resolve_ha_versions.py --channel stable
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install \
+            "homeassistant==${{ steps.ha.outputs.ha }}" \
+            "pytest-homeassistant-custom-component==${{ steps.ha.outputs.phcc }}" \
+            mypy
+      - name: mypy
+        run: python -m mypy
+      - name: pytest
+        run: python -m pytest tests -q --tb=short
+
+  hassfest:
+    name: Hassfest
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: home-assistant/actions/hassfest@master
+
+  hacs:
+    name: HACS validation
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hacs/action@main
+        with:
+          category: integration

@@ -1,0 +1,12 @@
+{
+  "entity": {
+    "sensor": {
+      "netted_import": {"default": "mdi:transmission-tower-import"},
+      "netted_export": {"default": "mdi:transmission-tower-export"},
+      "import_cost": {"default": "mdi:cash-minus"},
+      "export_compensation": {"default": "mdi:cash-plus"},
+      "interval_balance": {"default": "mdi:scale-balance"},
+      "last_interval_balance": {"default": "mdi:history"}
+    }
+  }
+}

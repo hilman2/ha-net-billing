@@ -1,0 +1,23 @@
+# Copyright (c) 2026 Manuel Hilgert <hilman2@gmail.com>
+# `just docker` runs the checks here. The source is mounted read-only and
+# every write goes to /tmp.
+name: ha-net-billing-tests
+
+services:
+  checks:
+    build:
+      context: ../..
+      dockerfile: tests/docker/Dockerfile
+    image: ha-net-billing-tests
+    volumes:
+      - ../..:/src:ro
+    tmpfs:
+      - /tmp
+    command:
+      - sh
+      - -c
+      - >-
+        ruff check custom_components tests
+        && ruff format --check custom_components tests
+        && python -m mypy
+        && python -m pytest tests -q --tb=short

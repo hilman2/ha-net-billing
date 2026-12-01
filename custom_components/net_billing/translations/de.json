@@ -1,0 +1,216 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "data": {
+          "name": "Name",
+          "import_entity": "Zähler Netzbezug",
+          "export_entity": "Zähler Einspeisung",
+          "interval": "Saldierungsintervall",
+          "import_price_mode": "Preis für Netzbezug",
+          "export_price_mode": "Preis für Einspeisung"
+        },
+        "data_description": {
+          "name": "Name des Geräts, das die Sensoren trägt, z. B. Netzabrechnung.",
+          "import_entity": "Energiesensor, der die aus dem Netz bezogene Energie zählt, in Wh, kWh oder MWh. Er wird nur gelesen, nie verändert.",
+          "export_entity": "Energiesensor, der die ins Netz eingespeiste Energie zählt. Er wird nur gelesen, nie verändert.",
+          "interval": "Länge eines Saldierungsintervalls in Minuten, so wie dein Versorger abrechnet. Die Intervalle beginnen zur vollen Stunde in Ortszeit. Du kannst auch eine Länge eintippen: jede ganze Minutenzahl, die eine Stunde ohne Rest teilt.",
+          "import_price_mode": "Mit Preis summiert ein Sensor je Intervall die Kosten (Bezug) bzw. die Vergütung (Einspeisung).",
+          "export_price_mode": "Mit Preis summiert ein Sensor je Intervall die Kosten (Bezug) bzw. die Vergütung (Einspeisung)."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Erweitert",
+            "data": {
+              "booking_lead": "Buchungsvorlauf"
+            },
+            "data_description": {
+              "booking_lead": "Jedes Intervall wird so viele Sekunden vor seinem Ende gebucht, damit es im Energy-Dashboard in der richtigen Stunde zählt. Erhöhen, wenn ein Zähler langsamer aktualisiert. Muss kleiner als das halbe Intervall sein."
+            }
+          }
+        },
+        "title": "Zählerpaar einrichten",
+        "description": "Wähle die beiden Zähler am Netzanschluss, das Saldierungsintervall und woher die Preise kommen. Alles lässt sich später unter Konfigurieren ändern."
+      },
+      "import_price": {
+        "title": "Preis für Netzbezug",
+        "description": "Preise gelten je kWh in der Währung, die in Home Assistant eingestellt ist. Ein Intervall wird mit dem Mittel des Preises über das Intervall bewertet.",
+        "data": {
+          "import_price": "Preis",
+          "import_price_entity": "Preis-Entität",
+          "import_price_factor": "Faktor",
+          "import_price_addend": "Aufschlag"
+        },
+        "data_description": {
+          "import_price": "Fester Preis je kWh. Er darf negativ sein.",
+          "import_price_entity": "Sensor, Zahl oder Eingabe-Zahl mit dem aktuellen Preis. Ein Preis je Wh oder MWh wird auf kWh umgerechnet.",
+          "import_price_factor": "Der Preis der Entität wird damit multipliziert, z. B. 0,01 für einen Preis in Cent oder 1,19 für 19 % Umsatzsteuer.",
+          "import_price_addend": "Wird nach dem Faktor je kWh addiert, z. B. Netzentgelte. Ein negativer Wert wird abgezogen."
+        }
+      },
+      "export_price": {
+        "title": "Preis für Einspeisung",
+        "description": "Preise gelten je kWh in der Währung, die in Home Assistant eingestellt ist. Ein Intervall wird mit dem Mittel des Preises über das Intervall bewertet.",
+        "data": {
+          "export_price": "Preis",
+          "export_price_entity": "Preis-Entität",
+          "export_price_factor": "Faktor",
+          "export_price_addend": "Aufschlag"
+        },
+        "data_description": {
+          "export_price": "Fester Preis je kWh. Er darf negativ sein.",
+          "export_price_entity": "Sensor, Zahl oder Eingabe-Zahl mit dem aktuellen Preis. Ein Preis je Wh oder MWh wird auf kWh umgerechnet.",
+          "export_price_factor": "Der Preis der Entität wird damit multipliziert, z. B. 0,01 für einen Preis in Cent oder 1,19 für 19 % Umsatzsteuer.",
+          "export_price_addend": "Wird nach dem Faktor je kWh addiert, z. B. Netzentgelte. Ein negativer Wert wird abgezogen."
+        }
+      }
+    },
+    "error": {
+      "same_entity": "Bezug und Einspeisung müssen zwei verschiedene Sensoren sein.",
+      "invalid_interval": "Das Intervall muss eine ganze Minutenzahl sein, die eine Stunde ohne Rest teilt: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 oder 60.",
+      "lead_too_long": "Der Buchungsvorlauf muss kleiner als das halbe Intervall sein.",
+      "duplicate_pair": "Dieses Zählerpaar ist schon eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "import_entity": "Zähler Netzbezug",
+          "export_entity": "Zähler Einspeisung",
+          "interval": "Saldierungsintervall",
+          "import_price_mode": "Preis für Netzbezug",
+          "export_price_mode": "Preis für Einspeisung"
+        },
+        "data_description": {
+          "import_entity": "Energiesensor, der die aus dem Netz bezogene Energie zählt, in Wh, kWh oder MWh. Er wird nur gelesen, nie verändert.",
+          "export_entity": "Energiesensor, der die ins Netz eingespeiste Energie zählt. Er wird nur gelesen, nie verändert.",
+          "interval": "Länge eines Saldierungsintervalls in Minuten, so wie dein Versorger abrechnet. Die Intervalle beginnen zur vollen Stunde in Ortszeit. Du kannst auch eine Länge eintippen: jede ganze Minutenzahl, die eine Stunde ohne Rest teilt.",
+          "import_price_mode": "Mit Preis summiert ein Sensor je Intervall die Kosten (Bezug) bzw. die Vergütung (Einspeisung).",
+          "export_price_mode": "Mit Preis summiert ein Sensor je Intervall die Kosten (Bezug) bzw. die Vergütung (Einspeisung)."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Erweitert",
+            "data": {
+              "booking_lead": "Buchungsvorlauf"
+            },
+            "data_description": {
+              "booking_lead": "Jedes Intervall wird so viele Sekunden vor seinem Ende gebucht, damit es im Energy-Dashboard in der richtigen Stunde zählt. Erhöhen, wenn ein Zähler langsamer aktualisiert. Muss kleiner als das halbe Intervall sein."
+            }
+          }
+        },
+        "title": "Zählerpaar",
+        "description": "Änderungen gelten sofort. Wählst du andere Zähler, beginnt das offene Intervall neu; die Summen bleiben."
+      },
+      "import_price": {
+        "title": "Preis für Netzbezug",
+        "description": "Preise gelten je kWh in der Währung, die in Home Assistant eingestellt ist. Ein Intervall wird mit dem Mittel des Preises über das Intervall bewertet.",
+        "data": {
+          "import_price": "Preis",
+          "import_price_entity": "Preis-Entität",
+          "import_price_factor": "Faktor",
+          "import_price_addend": "Aufschlag"
+        },
+        "data_description": {
+          "import_price": "Fester Preis je kWh. Er darf negativ sein.",
+          "import_price_entity": "Sensor, Zahl oder Eingabe-Zahl mit dem aktuellen Preis. Ein Preis je Wh oder MWh wird auf kWh umgerechnet.",
+          "import_price_factor": "Der Preis der Entität wird damit multipliziert, z. B. 0,01 für einen Preis in Cent oder 1,19 für 19 % Umsatzsteuer.",
+          "import_price_addend": "Wird nach dem Faktor je kWh addiert, z. B. Netzentgelte. Ein negativer Wert wird abgezogen."
+        }
+      },
+      "export_price": {
+        "title": "Preis für Einspeisung",
+        "description": "Preise gelten je kWh in der Währung, die in Home Assistant eingestellt ist. Ein Intervall wird mit dem Mittel des Preises über das Intervall bewertet.",
+        "data": {
+          "export_price": "Preis",
+          "export_price_entity": "Preis-Entität",
+          "export_price_factor": "Faktor",
+          "export_price_addend": "Aufschlag"
+        },
+        "data_description": {
+          "export_price": "Fester Preis je kWh. Er darf negativ sein.",
+          "export_price_entity": "Sensor, Zahl oder Eingabe-Zahl mit dem aktuellen Preis. Ein Preis je Wh oder MWh wird auf kWh umgerechnet.",
+          "export_price_factor": "Der Preis der Entität wird damit multipliziert, z. B. 0,01 für einen Preis in Cent oder 1,19 für 19 % Umsatzsteuer.",
+          "export_price_addend": "Wird nach dem Faktor je kWh addiert, z. B. Netzentgelte. Ein negativer Wert wird abgezogen."
+        }
+      }
+    },
+    "error": {
+      "same_entity": "Bezug und Einspeisung müssen zwei verschiedene Sensoren sein.",
+      "invalid_interval": "Das Intervall muss eine ganze Minutenzahl sein, die eine Stunde ohne Rest teilt: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 oder 60.",
+      "lead_too_long": "Der Buchungsvorlauf muss kleiner als das halbe Intervall sein.",
+      "duplicate_pair": "Dieses Zählerpaar ist schon eingerichtet."
+    }
+  },
+  "selector": {
+    "price_mode": {
+      "options": {
+        "none": "Kein Preis",
+        "fixed": "Festpreis",
+        "entity": "Preis aus einer Entität"
+      }
+    },
+    "interval": {
+      "options": {
+        "5": "5 Minuten",
+        "15": "15 Minuten",
+        "30": "30 Minuten",
+        "60": "60 Minuten"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "netted_import": {
+        "name": "Saldierter Netzbezug"
+      },
+      "netted_export": {
+        "name": "Saldierte Einspeisung"
+      },
+      "import_cost": {
+        "name": "Kosten saldierter Netzbezug"
+      },
+      "export_compensation": {
+        "name": "Vergütung saldierte Einspeisung"
+      },
+      "interval_balance": {
+        "name": "Saldo laufendes Intervall",
+        "state_attributes": {
+          "interval_start": {
+            "name": "Intervallbeginn"
+          },
+          "interval_end": {
+            "name": "Intervallende"
+          }
+        }
+      },
+      "last_interval_balance": {
+        "name": "Saldo letztes Intervall",
+        "state_attributes": {
+          "interval_start": {
+            "name": "Intervallbeginn"
+          },
+          "interval_end": {
+            "name": "Intervallende"
+          },
+          "outcome": {
+            "name": "Ergebnis",
+            "state": {
+              "booked": "Gebucht",
+              "merged": "Gebucht, mehrere Intervalle zusammengefasst",
+              "counter_drop": "Nicht gebucht, Zähler ist zurückgegangen",
+              "implausible_jump": "Nicht gebucht, unplausibler Sprung"
+            }
+          },
+          "import_price": {
+            "name": "Bezugspreis"
+          },
+          "export_price": {
+            "name": "Einspeisepreis"
+          }
+        }
+      }
+    }
+  }
+}

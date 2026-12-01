@@ -1,0 +1,18 @@
+# Copyright (c) 2026 Manuel Hilgert <hilman2@gmail.com>
+# A Home Assistant to try the integration by hand: `just ha`, then
+# http://localhost:8123. The integration is mounted from the working tree,
+# so a restart of Home Assistant picks up a change. State lives in
+# dev/config, which git ignores; delete it to start over.
+name: ha-net-billing-dev
+
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    ports:
+      - "8123:8123"
+    volumes:
+      - ./config:/config
+      - ./configuration.yaml:/config/configuration.yaml:ro
+      - ../custom_components/net_billing:/config/custom_components/net_billing:ro
+    environment:
+      - TZ=Europe/Berlin

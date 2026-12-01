@@ -1,4 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#16a34a"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#ffffff">HN</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="56" fill="#0f766e"/>
+  <g fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M128 52v148"/>
+    <path d="M84 200h88"/>
+    <path d="M60 84h136"/>
+    <path d="M76 84l-28 64h56z"/>
+    <path d="M180 84l-28 64h56z"/>
+  </g>
+  <g fill="#ffffff">
+    <circle cx="128" cy="52" r="12"/>
+    <path d="M48 148a28 18 0 0 0 56 0z"/>
+    <path d="M152 148a28 18 0 0 0 56 0z"/>
+  </g>
 </svg>

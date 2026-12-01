@@ -1,0 +1,58 @@
+[project]
+name = "ha-net-billing"
+version = "0.1.0"
+description = "Home Assistant custom integration that nets grid import against grid export per interval, as utilities bill them."
+readme = "README.md"
+requires-python = ">=3.14"
+authors = [{ name = "hilman2" }]
+keywords = ["home-assistant", "homeassistant", "net-billing", "net-metering", "energy", "solar"]
+
+[project.urls]
+Homepage = "https://github.com/hilman2/ha-net-billing"
+Issues = "https://github.com/hilman2/ha-net-billing/issues"
+
+[tool.ruff]
+# One release behind requires-python on purpose: at py314 the formatter
+# rewrites "except (A, B):" to the PEP 758 form "except A, B:", which reads
+# like Python 2's exception binding. Runtime and mypy are on 3.14.
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "I", "SIM"]
+ignore = [
+    "E501",   # soft line limit, the formatter decides
+    "B008",   # function calls in defaults are common in Home Assistant
+]
+
+[tool.ruff.lint.isort]
+force-single-line = true
+known-first-party = ["custom_components.net_billing"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.mypy]
+python_version = "3.14"
+files = ["custom_components", "tests"]
+strict = true
+# custom_components/ is a drop-in directory of Home Assistant, not an
+# installed package, so the path-based run needs the namespace layout.
+namespace_packages = true
+explicit_package_bases = true
+
+# The test plugin ships no type information.
+[[tool.mypy.overrides]]
+module = "pytest_homeassistant_custom_component.*"
+ignore_missing_imports = true
+
+# Tests: bodies are checked, signatures are not required.
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+disallow_untyped_calls = false
+disallow_untyped_decorators = false
+warn_return_any = false

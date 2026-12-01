@@ -1,0 +1,216 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "data": {
+          "name": "Nombre",
+          "import_entity": "Contador de energía importada",
+          "export_entity": "Contador de energía exportada",
+          "interval": "Intervalo de compensación",
+          "import_price_mode": "Precio de la energía importada",
+          "export_price_mode": "Precio de la energía exportada"
+        },
+        "data_description": {
+          "name": "Nombre del dispositivo que agrupa los sensores, p. ej. Facturación de red.",
+          "import_entity": "Sensor de energía que cuenta la energía tomada de la red, en Wh, kWh o MWh. Solo se lee, nunca se modifica.",
+          "export_entity": "Sensor de energía que cuenta la energía vertida a la red. Solo se lee, nunca se modifica.",
+          "interval": "Duración de un intervalo de compensación en minutos, tal como factura tu comercializadora. Los intervalos empiezan en la hora en punto, en hora local. También puedes escribir una duración: cualquier número entero de minutos que divida una hora exactamente.",
+          "import_price_mode": "Con un precio, un sensor suma por intervalo el coste (importación) o la compensación (exportación).",
+          "export_price_mode": "Con un precio, un sensor suma por intervalo el coste (importación) o la compensación (exportación)."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Avanzado",
+            "data": {
+              "booking_lead": "Antelación del cierre"
+            },
+            "data_description": {
+              "booking_lead": "Cada intervalo se cierra estos segundos antes de su final, para que cuente en la hora correcta del panel de Energía. Auméntalo si un contador se actualiza más despacio. Debe ser menor que la mitad del intervalo."
+            }
+          }
+        },
+        "title": "Configurar un par de contadores",
+        "description": "Elige los dos contadores del punto de conexión a la red, el intervalo de compensación y de dónde vienen los precios. Todo se puede cambiar después en Configurar."
+      },
+      "import_price": {
+        "title": "Precio de la energía importada",
+        "description": "Los precios son por kWh en la moneda configurada en Home Assistant. Cada intervalo se valora con la media del precio durante el intervalo.",
+        "data": {
+          "import_price": "Precio",
+          "import_price_entity": "Entidad de precio",
+          "import_price_factor": "Factor",
+          "import_price_addend": "Recargo"
+        },
+        "data_description": {
+          "import_price": "Precio fijo por kWh. Puede ser negativo.",
+          "import_price_entity": "Sensor, número o número de entrada con el precio actual. Un precio por Wh o MWh se convierte a kWh.",
+          "import_price_factor": "El precio de la entidad se multiplica por este valor, p. ej. 0,01 para un precio en céntimos o 1,21 para añadir un 21 % de IVA.",
+          "import_price_addend": "Se suma después del factor, por kWh, p. ej. peajes de red. Un valor negativo se resta."
+        }
+      },
+      "export_price": {
+        "title": "Precio de la energía exportada",
+        "description": "Los precios son por kWh en la moneda configurada en Home Assistant. Cada intervalo se valora con la media del precio durante el intervalo.",
+        "data": {
+          "export_price": "Precio",
+          "export_price_entity": "Entidad de precio",
+          "export_price_factor": "Factor",
+          "export_price_addend": "Recargo"
+        },
+        "data_description": {
+          "export_price": "Precio fijo por kWh. Puede ser negativo.",
+          "export_price_entity": "Sensor, número o número de entrada con el precio actual. Un precio por Wh o MWh se convierte a kWh.",
+          "export_price_factor": "El precio de la entidad se multiplica por este valor, p. ej. 0,01 para un precio en céntimos o 1,21 para añadir un 21 % de IVA.",
+          "export_price_addend": "Se suma después del factor, por kWh, p. ej. peajes de red. Un valor negativo se resta."
+        }
+      }
+    },
+    "error": {
+      "same_entity": "La importación y la exportación deben ser dos sensores distintos.",
+      "invalid_interval": "El intervalo debe ser un número entero de minutos que divida una hora exactamente: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 o 60.",
+      "lead_too_long": "La antelación del cierre debe ser menor que la mitad del intervalo.",
+      "duplicate_pair": "Este par de contadores ya está configurado."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "import_entity": "Contador de energía importada",
+          "export_entity": "Contador de energía exportada",
+          "interval": "Intervalo de compensación",
+          "import_price_mode": "Precio de la energía importada",
+          "export_price_mode": "Precio de la energía exportada"
+        },
+        "data_description": {
+          "import_entity": "Sensor de energía que cuenta la energía tomada de la red, en Wh, kWh o MWh. Solo se lee, nunca se modifica.",
+          "export_entity": "Sensor de energía que cuenta la energía vertida a la red. Solo se lee, nunca se modifica.",
+          "interval": "Duración de un intervalo de compensación en minutos, tal como factura tu comercializadora. Los intervalos empiezan en la hora en punto, en hora local. También puedes escribir una duración: cualquier número entero de minutos que divida una hora exactamente.",
+          "import_price_mode": "Con un precio, un sensor suma por intervalo el coste (importación) o la compensación (exportación).",
+          "export_price_mode": "Con un precio, un sensor suma por intervalo el coste (importación) o la compensación (exportación)."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Avanzado",
+            "data": {
+              "booking_lead": "Antelación del cierre"
+            },
+            "data_description": {
+              "booking_lead": "Cada intervalo se cierra estos segundos antes de su final, para que cuente en la hora correcta del panel de Energía. Auméntalo si un contador se actualiza más despacio. Debe ser menor que la mitad del intervalo."
+            }
+          }
+        },
+        "title": "Par de contadores",
+        "description": "Los cambios se aplican al momento. Si eliges otros contadores, el intervalo abierto empieza de nuevo; los totales se mantienen."
+      },
+      "import_price": {
+        "title": "Precio de la energía importada",
+        "description": "Los precios son por kWh en la moneda configurada en Home Assistant. Cada intervalo se valora con la media del precio durante el intervalo.",
+        "data": {
+          "import_price": "Precio",
+          "import_price_entity": "Entidad de precio",
+          "import_price_factor": "Factor",
+          "import_price_addend": "Recargo"
+        },
+        "data_description": {
+          "import_price": "Precio fijo por kWh. Puede ser negativo.",
+          "import_price_entity": "Sensor, número o número de entrada con el precio actual. Un precio por Wh o MWh se convierte a kWh.",
+          "import_price_factor": "El precio de la entidad se multiplica por este valor, p. ej. 0,01 para un precio en céntimos o 1,21 para añadir un 21 % de IVA.",
+          "import_price_addend": "Se suma después del factor, por kWh, p. ej. peajes de red. Un valor negativo se resta."
+        }
+      },
+      "export_price": {
+        "title": "Precio de la energía exportada",
+        "description": "Los precios son por kWh en la moneda configurada en Home Assistant. Cada intervalo se valora con la media del precio durante el intervalo.",
+        "data": {
+          "export_price": "Precio",
+          "export_price_entity": "Entidad de precio",
+          "export_price_factor": "Factor",
+          "export_price_addend": "Recargo"
+        },
+        "data_description": {
+          "export_price": "Precio fijo por kWh. Puede ser negativo.",
+          "export_price_entity": "Sensor, número o número de entrada con el precio actual. Un precio por Wh o MWh se convierte a kWh.",
+          "export_price_factor": "El precio de la entidad se multiplica por este valor, p. ej. 0,01 para un precio en céntimos o 1,21 para añadir un 21 % de IVA.",
+          "export_price_addend": "Se suma después del factor, por kWh, p. ej. peajes de red. Un valor negativo se resta."
+        }
+      }
+    },
+    "error": {
+      "same_entity": "La importación y la exportación deben ser dos sensores distintos.",
+      "invalid_interval": "El intervalo debe ser un número entero de minutos que divida una hora exactamente: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 o 60.",
+      "lead_too_long": "La antelación del cierre debe ser menor que la mitad del intervalo.",
+      "duplicate_pair": "Este par de contadores ya está configurado."
+    }
+  },
+  "selector": {
+    "price_mode": {
+      "options": {
+        "none": "Sin precio",
+        "fixed": "Precio fijo",
+        "entity": "Precio de una entidad"
+      }
+    },
+    "interval": {
+      "options": {
+        "5": "5 minutos",
+        "15": "15 minutos",
+        "30": "30 minutos",
+        "60": "60 minutos"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "netted_import": {
+        "name": "Importación neta de la red"
+      },
+      "netted_export": {
+        "name": "Exportación neta a la red"
+      },
+      "import_cost": {
+        "name": "Coste de la importación neta"
+      },
+      "export_compensation": {
+        "name": "Compensación de la exportación neta"
+      },
+      "interval_balance": {
+        "name": "Balance del intervalo actual",
+        "state_attributes": {
+          "interval_start": {
+            "name": "Inicio del intervalo"
+          },
+          "interval_end": {
+            "name": "Fin del intervalo"
+          }
+        }
+      },
+      "last_interval_balance": {
+        "name": "Balance del último intervalo",
+        "state_attributes": {
+          "interval_start": {
+            "name": "Inicio del intervalo"
+          },
+          "interval_end": {
+            "name": "Fin del intervalo"
+          },
+          "outcome": {
+            "name": "Resultado",
+            "state": {
+              "booked": "Contabilizado",
+              "merged": "Contabilizado, varios intervalos juntos",
+              "counter_drop": "No contabilizado, el contador retrocedió",
+              "implausible_jump": "No contabilizado, salto no plausible"
+            }
+          },
+          "import_price": {
+            "name": "Precio de importación"
+          },
+          "export_price": {
+            "name": "Precio de exportación"
+          }
+        }
+      }
+    }
+  }
+}
