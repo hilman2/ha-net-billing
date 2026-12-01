@@ -1,0 +1,216 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "data": {
+          "name": "Name",
+          "import_entity": "Grid import meter",
+          "export_entity": "Grid export meter",
+          "interval": "Netting interval",
+          "import_price_mode": "Price of grid import",
+          "export_price_mode": "Price of grid export"
+        },
+        "data_description": {
+          "name": "Name of the device that holds the sensors, e.g. Grid billing.",
+          "import_entity": "Energy sensor that counts the energy drawn from the grid, in Wh, kWh or MWh. It is only read, never changed.",
+          "export_entity": "Energy sensor that counts the energy fed into the grid. It is only read, never changed.",
+          "interval": "Length of one netting interval in minutes, as your utility bills it. The intervals start at the full hour in local time. You can also type a length: any whole number of minutes that divides an hour evenly.",
+          "import_price_mode": "With a price, a sensor adds up the cost (import) or the compensation (export) per interval.",
+          "export_price_mode": "With a price, a sensor adds up the cost (import) or the compensation (export) per interval."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Advanced",
+            "data": {
+              "booking_lead": "Booking lead time"
+            },
+            "data_description": {
+              "booking_lead": "Each interval is booked this many seconds before its end, so that it counts in the right hour of the Energy dashboard. Raise it if a meter updates more slowly. Must be less than half the interval."
+            }
+          }
+        },
+        "title": "Set up a meter pair",
+        "description": "Choose the two meters at your grid connection, the netting interval and where the prices come from. You can change all of it later under Configure."
+      },
+      "import_price": {
+        "title": "Price of grid import",
+        "description": "Prices are per kWh in the currency set in Home Assistant. An interval is priced at the average of the price over the interval.",
+        "data": {
+          "import_price": "Price",
+          "import_price_entity": "Price entity",
+          "import_price_factor": "Factor",
+          "import_price_addend": "Surcharge"
+        },
+        "data_description": {
+          "import_price": "Fixed price per kWh. It can be negative.",
+          "import_price_entity": "Sensor, number or input number that holds the current price. A price per Wh or MWh is converted to per kWh.",
+          "import_price_factor": "The price of the entity is multiplied by this, e.g. 0.01 for a price in cents or 1.19 to add 19 % tax.",
+          "import_price_addend": "Added after the factor, per kWh, e.g. grid fees. A negative value is subtracted."
+        }
+      },
+      "export_price": {
+        "title": "Price of grid export",
+        "description": "Prices are per kWh in the currency set in Home Assistant. An interval is priced at the average of the price over the interval.",
+        "data": {
+          "export_price": "Price",
+          "export_price_entity": "Price entity",
+          "export_price_factor": "Factor",
+          "export_price_addend": "Surcharge"
+        },
+        "data_description": {
+          "export_price": "Fixed price per kWh. It can be negative.",
+          "export_price_entity": "Sensor, number or input number that holds the current price. A price per Wh or MWh is converted to per kWh.",
+          "export_price_factor": "The price of the entity is multiplied by this, e.g. 0.01 for a price in cents or 1.19 to add 19 % tax.",
+          "export_price_addend": "Added after the factor, per kWh, e.g. grid fees. A negative value is subtracted."
+        }
+      }
+    },
+    "error": {
+      "same_entity": "Import and export must be two different sensors.",
+      "invalid_interval": "The interval must be a whole number of minutes that divides an hour evenly: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 or 60.",
+      "lead_too_long": "The booking lead time must be less than half the interval.",
+      "duplicate_pair": "This pair of meters is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "data": {
+          "import_entity": "Grid import meter",
+          "export_entity": "Grid export meter",
+          "interval": "Netting interval",
+          "import_price_mode": "Price of grid import",
+          "export_price_mode": "Price of grid export"
+        },
+        "data_description": {
+          "import_entity": "Energy sensor that counts the energy drawn from the grid, in Wh, kWh or MWh. It is only read, never changed.",
+          "export_entity": "Energy sensor that counts the energy fed into the grid. It is only read, never changed.",
+          "interval": "Length of one netting interval in minutes, as your utility bills it. The intervals start at the full hour in local time. You can also type a length: any whole number of minutes that divides an hour evenly.",
+          "import_price_mode": "With a price, a sensor adds up the cost (import) or the compensation (export) per interval.",
+          "export_price_mode": "With a price, a sensor adds up the cost (import) or the compensation (export) per interval."
+        },
+        "sections": {
+          "advanced": {
+            "name": "Advanced",
+            "data": {
+              "booking_lead": "Booking lead time"
+            },
+            "data_description": {
+              "booking_lead": "Each interval is booked this many seconds before its end, so that it counts in the right hour of the Energy dashboard. Raise it if a meter updates more slowly. Must be less than half the interval."
+            }
+          }
+        },
+        "title": "Meter pair",
+        "description": "Changes take effect at once. If you choose other meters, the open interval starts again; the totals stay."
+      },
+      "import_price": {
+        "title": "Price of grid import",
+        "description": "Prices are per kWh in the currency set in Home Assistant. An interval is priced at the average of the price over the interval.",
+        "data": {
+          "import_price": "Price",
+          "import_price_entity": "Price entity",
+          "import_price_factor": "Factor",
+          "import_price_addend": "Surcharge"
+        },
+        "data_description": {
+          "import_price": "Fixed price per kWh. It can be negative.",
+          "import_price_entity": "Sensor, number or input number that holds the current price. A price per Wh or MWh is converted to per kWh.",
+          "import_price_factor": "The price of the entity is multiplied by this, e.g. 0.01 for a price in cents or 1.19 to add 19 % tax.",
+          "import_price_addend": "Added after the factor, per kWh, e.g. grid fees. A negative value is subtracted."
+        }
+      },
+      "export_price": {
+        "title": "Price of grid export",
+        "description": "Prices are per kWh in the currency set in Home Assistant. An interval is priced at the average of the price over the interval.",
+        "data": {
+          "export_price": "Price",
+          "export_price_entity": "Price entity",
+          "export_price_factor": "Factor",
+          "export_price_addend": "Surcharge"
+        },
+        "data_description": {
+          "export_price": "Fixed price per kWh. It can be negative.",
+          "export_price_entity": "Sensor, number or input number that holds the current price. A price per Wh or MWh is converted to per kWh.",
+          "export_price_factor": "The price of the entity is multiplied by this, e.g. 0.01 for a price in cents or 1.19 to add 19 % tax.",
+          "export_price_addend": "Added after the factor, per kWh, e.g. grid fees. A negative value is subtracted."
+        }
+      }
+    },
+    "error": {
+      "same_entity": "Import and export must be two different sensors.",
+      "invalid_interval": "The interval must be a whole number of minutes that divides an hour evenly: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 or 60.",
+      "lead_too_long": "The booking lead time must be less than half the interval.",
+      "duplicate_pair": "This pair of meters is already set up."
+    }
+  },
+  "selector": {
+    "price_mode": {
+      "options": {
+        "none": "No price",
+        "fixed": "Fixed price",
+        "entity": "Price from an entity"
+      }
+    },
+    "interval": {
+      "options": {
+        "5": "5 minutes",
+        "15": "15 minutes",
+        "30": "30 minutes",
+        "60": "60 minutes"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "netted_import": {
+        "name": "Netted grid import"
+      },
+      "netted_export": {
+        "name": "Netted grid export"
+      },
+      "import_cost": {
+        "name": "Netted import cost"
+      },
+      "export_compensation": {
+        "name": "Netted export compensation"
+      },
+      "interval_balance": {
+        "name": "Current interval balance",
+        "state_attributes": {
+          "interval_start": {
+            "name": "Interval start"
+          },
+          "interval_end": {
+            "name": "Interval end"
+          }
+        }
+      },
+      "last_interval_balance": {
+        "name": "Last interval balance",
+        "state_attributes": {
+          "interval_start": {
+            "name": "Interval start"
+          },
+          "interval_end": {
+            "name": "Interval end"
+          },
+          "outcome": {
+            "name": "Outcome",
+            "state": {
+              "booked": "Booked",
+              "merged": "Booked, several intervals merged",
+              "counter_drop": "Not booked, counter went back",
+              "implausible_jump": "Not booked, implausible jump"
+            }
+          },
+          "import_price": {
+            "name": "Import price"
+          },
+          "export_price": {
+            "name": "Export price"
+          }
+        }
+      }
+    }
+  }
+}
