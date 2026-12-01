@@ -82,7 +82,7 @@ negative value is subtracted.
 | Netted import cost | currency | `total` | Sum of each interval's netted import times its price. Only with an import price. |
 | Netted export compensation | currency | `total` | Sum of each interval's netted export times its price. Only with an export price. |
 | Current interval balance | kWh | none | Import minus export since the open interval started. Positive while the interval is net import. |
-| Last interval balance | kWh | none | Net of the last interval that was closed. Diagnostic. |
+| Last interval balance | kWh | none | Net of the last interval that was closed. Unknown after a restart until the next booking. Diagnostic. |
 
 The cost and compensation sensors have the state class `total`, not
 `total_increasing`, because a negative price lowers them.
