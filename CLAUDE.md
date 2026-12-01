@@ -43,7 +43,10 @@ with HA 2026.10.4), so the two-step install of ha-sunspec2 is not needed.
 - `config_flow.py`: config and options flow share their steps
   (`SchemaConfigFlowHandler`). Everything lives in `entry.options`.
 - `translations/`: en, de, es. No `strings.json`; edit all three.
-- `brand/`: icon, rendered from `assets/icon.svg`.
+- `brand/`: icon and logo, light and dark, rendered from `assets/icon.svg` by
+  `just brand` (`assets/render_brand.py`, Chromium via Playwright, font Lato).
+  Home Assistant 2026.x and HACS take them from here; nothing goes to the
+  home-assistant/brands repo.
 - `docs/`: `configuration.md` (reference), `how-it-works.md` (explanation).
   The README is the entry point.
 

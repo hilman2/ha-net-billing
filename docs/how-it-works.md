@@ -24,6 +24,45 @@ netted import − netted export = raw import − raw export
 
 Netting can only make both figures smaller than the raw ones, never larger.
 
+### Export offset ratio
+
+With an [export offset ratio](configuration.md#export-offset-ratio) `r`
+other than 1, one kWh of export offsets `r` kWh of import:
+
+```text
+net = rise of import − r × rise of export      if that is not negative
+net = −(rise of export − rise of import ÷ r)   otherwise
+```
+
+The second line is the export left once the whole import is offset. Over any
+run of booked intervals:
+
+```text
+netted import − r × netted export = raw import − r × raw export
+```
+
+## Energy credit
+
+With an [energy credit](configuration.md#keep-netted-export-as-energy-credit),
+the netting per interval stays as it is. On top of it:
+
+1. Credit that has expired is removed, before the interval is booked. Credit
+   that expires at the end of the interval still covers it.
+2. Netted import is taken from the credit, the credit that expires first
+   first. Only the rest is billed import and is priced.
+3. Netted export, times the credit per kWh, is added to the credit.
+
+The credit only covers import that comes after it. A tariff that settles
+each billing period as a whole lets export at the end of a period cover
+import from its start. Here that import is billed, and the
+export becomes credit for the next period. Over a whole period both give the
+same result as long as the credit at its start covers the import before the
+export.
+
+Credit earned on one day expires as a whole, at the end of the same day the
+set number of months later. **Energy credit** shows the credit, and its
+attributes when the next part expires and how much has expired so far.
+
 ## Why the interval is booked before its end
 
 The netted sensors are `total_increasing`, and such a sensor can only go up.
@@ -82,6 +121,12 @@ The price entity is converted to per kWh, multiplied by the factor and
 increased by the surcharge. An interval in which the price entity was never
 readable is priced at the last known price. Without any known price, the
 interval adds energy but no cost.
+
+A [price change](configuration.md#price-changes) takes over at its time, to
+the second. An interval that it falls into is priced at the time-weighted
+average of the old and the new price. Intervals already booked keep their
+price: a change never alters the totals of the past. A change between the
+booking of an interval and its end counts from the next interval on.
 
 ## When an interval cannot be booked
 

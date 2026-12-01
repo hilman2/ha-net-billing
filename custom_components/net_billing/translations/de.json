@@ -19,6 +19,21 @@
           "export_price_mode": "Mit Preis summiert ein Sensor je Intervall die Kosten (Bezug) bzw. die Vergütung (Einspeisung)."
         },
         "sections": {
+          "rules": {
+            "name": "Verrechnungsregeln",
+            "data": {
+              "export_offset": "Anrechnung der Einspeisung",
+              "credit": "Saldierte Einspeisung als Energieguthaben führen",
+              "credit_ratio": "Guthaben je kWh saldierter Einspeisung",
+              "credit_months": "Gültigkeit des Guthabens in Monaten"
+            },
+            "data_description": {
+              "export_offset": "Innerhalb eines Intervalls gleicht eine kWh Einspeisung so viele kWh Netzbezug aus. 1 verrechnet eins zu eins.",
+              "credit": "Saldierte Einspeisung wird zu einem Guthaben in kWh. Späterer saldierter Netzbezug wird zuerst aus dem Guthaben genommen, nur der Rest wird abgerechnet und bepreist.",
+              "credit_ratio": "kWh Guthaben für jede kWh saldierter Einspeisung, z. B. 0,8. Nur mit Energieguthaben.",
+              "credit_months": "Monate, die ein Guthaben gilt, bis zum Ende desselben Tages. 0 lässt es nie verfallen. Nur mit Energieguthaben."
+            }
+          },
           "advanced": {
             "name": "Erweitert",
             "data": {
@@ -69,7 +84,12 @@
       "same_entity": "Bezug und Einspeisung müssen zwei verschiedene Sensoren sein.",
       "invalid_interval": "Das Intervall muss eine ganze Minutenzahl sein, die eine Stunde ohne Rest teilt: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 oder 60.",
       "lead_too_long": "Der Buchungsvorlauf muss kleiner als das halbe Intervall sein.",
-      "duplicate_pair": "Dieses Zählerpaar ist schon eingerichtet."
+      "duplicate_pair": "Dieses Zählerpaar ist schon eingerichtet.",
+      "invalid_offset": "Die Anrechnung der Einspeisung muss größer als 0 sein.",
+      "invalid_credit_ratio": "Das Guthaben je kWh saldierter Einspeisung muss größer als 0 sein.",
+      "change_in_past": "Eine Preisänderung muss in der Zukunft liegen.",
+      "change_without_price": "Bitte den neuen Preis der Änderung eintragen.",
+      "invalid_change_time": "Der Zeitpunkt der Änderung ist nicht lesbar."
     }
   },
   "options": {
@@ -90,6 +110,21 @@
           "export_price_mode": "Mit Preis summiert ein Sensor je Intervall die Kosten (Bezug) bzw. die Vergütung (Einspeisung)."
         },
         "sections": {
+          "rules": {
+            "name": "Verrechnungsregeln",
+            "data": {
+              "export_offset": "Anrechnung der Einspeisung",
+              "credit": "Saldierte Einspeisung als Energieguthaben führen",
+              "credit_ratio": "Guthaben je kWh saldierter Einspeisung",
+              "credit_months": "Gültigkeit des Guthabens in Monaten"
+            },
+            "data_description": {
+              "export_offset": "Innerhalb eines Intervalls gleicht eine kWh Einspeisung so viele kWh Netzbezug aus. 1 verrechnet eins zu eins.",
+              "credit": "Saldierte Einspeisung wird zu einem Guthaben in kWh. Späterer saldierter Netzbezug wird zuerst aus dem Guthaben genommen, nur der Rest wird abgerechnet und bepreist.",
+              "credit_ratio": "kWh Guthaben für jede kWh saldierter Einspeisung, z. B. 0,8. Nur mit Energieguthaben.",
+              "credit_months": "Monate, die ein Guthaben gilt, bis zum Ende desselben Tages. 0 lässt es nie verfallen. Nur mit Energieguthaben."
+            }
+          },
           "advanced": {
             "name": "Erweitert",
             "data": {
@@ -119,6 +154,24 @@
           "import_price_addend": "Wird nach dem Faktor je kWh addiert, z. B. Netzentgelte. Ein negativer Wert wird abgezogen."
         }
       },
+      "import_price_changes": {
+        "title": "Preisänderungen für Netzbezug",
+        "description": "Jede Änderung gilt ab dem eingestellten Zeitpunkt in Ortszeit. Intervalle, die vorher gebucht wurden, behalten ihren Preis. Für eine neue Änderung Zeitpunkt und neuen Preis eintragen; die Seite kommt dann für die nächste noch einmal. Zeitpunkt leer lassen, um weiterzugehen.",
+        "data": {
+          "keep_changes": "Geplante Änderungen",
+          "change_from": "Neue Änderung ab",
+          "change_price": "Neuer Preis",
+          "change_factor": "Neuer Faktor",
+          "change_addend": "Neuer Aufschlag"
+        },
+        "data_description": {
+          "keep_changes": "Haken entfernen, um eine Änderung zu löschen.",
+          "change_from": "Datum und Uhrzeit, ab der die Änderung gilt.",
+          "change_price": "Fester Preis je kWh ab diesem Zeitpunkt.",
+          "change_factor": "Faktor ab diesem Zeitpunkt. Leer lässt den aktuellen.",
+          "change_addend": "Aufschlag je kWh ab diesem Zeitpunkt. Leer lässt den aktuellen."
+        }
+      },
       "export_price": {
         "title": "Preis für Einspeisung",
         "description": "Preise gelten je kWh in der Währung, die in Home Assistant eingestellt ist. Ein Intervall wird mit dem Mittel des Preises über das Intervall bewertet.",
@@ -134,13 +187,36 @@
           "export_price_factor": "Der Preis der Entität wird damit multipliziert, z. B. 0,01 für einen Preis in Cent oder 1,19 für 19 % Umsatzsteuer.",
           "export_price_addend": "Wird nach dem Faktor je kWh addiert, z. B. Netzentgelte. Ein negativer Wert wird abgezogen."
         }
+      },
+      "export_price_changes": {
+        "title": "Preisänderungen für Einspeisung",
+        "description": "Jede Änderung gilt ab dem eingestellten Zeitpunkt in Ortszeit. Intervalle, die vorher gebucht wurden, behalten ihren Preis. Für eine neue Änderung Zeitpunkt und neuen Preis eintragen; die Seite kommt dann für die nächste noch einmal. Zeitpunkt leer lassen, um weiterzugehen.",
+        "data": {
+          "keep_changes": "Geplante Änderungen",
+          "change_from": "Neue Änderung ab",
+          "change_price": "Neuer Preis",
+          "change_factor": "Neuer Faktor",
+          "change_addend": "Neuer Aufschlag"
+        },
+        "data_description": {
+          "keep_changes": "Haken entfernen, um eine Änderung zu löschen.",
+          "change_from": "Datum und Uhrzeit, ab der die Änderung gilt.",
+          "change_price": "Fester Preis je kWh ab diesem Zeitpunkt.",
+          "change_factor": "Faktor ab diesem Zeitpunkt. Leer lässt den aktuellen.",
+          "change_addend": "Aufschlag je kWh ab diesem Zeitpunkt. Leer lässt den aktuellen."
+        }
       }
     },
     "error": {
       "same_entity": "Bezug und Einspeisung müssen zwei verschiedene Sensoren sein.",
       "invalid_interval": "Das Intervall muss eine ganze Minutenzahl sein, die eine Stunde ohne Rest teilt: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 oder 60.",
       "lead_too_long": "Der Buchungsvorlauf muss kleiner als das halbe Intervall sein.",
-      "duplicate_pair": "Dieses Zählerpaar ist schon eingerichtet."
+      "duplicate_pair": "Dieses Zählerpaar ist schon eingerichtet.",
+      "invalid_offset": "Die Anrechnung der Einspeisung muss größer als 0 sein.",
+      "invalid_credit_ratio": "Das Guthaben je kWh saldierter Einspeisung muss größer als 0 sein.",
+      "change_in_past": "Eine Preisänderung muss in der Zukunft liegen.",
+      "change_without_price": "Bitte den neuen Preis der Änderung eintragen.",
+      "invalid_change_time": "Der Zeitpunkt der Änderung ist nicht lesbar."
     }
   },
   "selector": {
@@ -167,6 +243,23 @@
       },
       "netted_export": {
         "name": "Saldierte Einspeisung"
+      },
+      "billed_import": {
+        "name": "Abgerechneter Netzbezug"
+      },
+      "energy_credit": {
+        "name": "Energieguthaben",
+        "state_attributes": {
+          "next_expiry": {
+            "name": "Nächster Verfall"
+          },
+          "next_expiry_kwh": {
+            "name": "Verfällt als Nächstes"
+          },
+          "expired": {
+            "name": "Insgesamt verfallen"
+          }
+        }
       },
       "import_cost": {
         "name": "Kosten saldierter Netzbezug"
@@ -208,6 +301,12 @@
           },
           "export_price": {
             "name": "Einspeisepreis"
+          },
+          "credit_used": {
+            "name": "Aus Guthaben genommen"
+          },
+          "credit_added": {
+            "name": "Zum Guthaben hinzugefügt"
           }
         }
       }

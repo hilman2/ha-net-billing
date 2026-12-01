@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="custom_components/net_billing/brand/dark_logo.png">
+  <img alt="Net Billing" src="custom_components/net_billing/brand/logo.png" height="64">
+</picture>
+
 # Net Billing for Home Assistant
 
 Many utilities do not bill the energy that flows in and out of your grid
@@ -38,9 +43,12 @@ It is **not** for:
 
 Rules change. Check your own tariff before you rely on the figures.
 
-The interval and the prices are entirely yours to set: there are no presets
-per country. Rules on top of the netting, such as Poland's old 1:0.8 offset
-or an annual balance, are not modelled.
+The interval, the netting rules and the prices are entirely yours to set:
+there are no presets per country. Export can offset import at a ratio other
+than one to one, and netted export can be kept as an energy credit that
+covers later import and expires after a number of months, as in Poland's
+net-metering for prosumers. An annual balance, which nets a whole year
+regardless of order, is not modelled.
 
 ## Installation
 
@@ -58,8 +66,13 @@ Billing**. You choose:
 - the meter that counts grid import and the meter that counts grid export
   (any energy sensor, in Wh, kWh or MWh),
 - the netting interval, 15 minutes unless you change it,
+- under **Netting rules**, if your tariff needs them: the ratio at which
+  export offsets import, and an energy credit,
 - for import and for export separately: no price, a fixed price, or a price
   entity such as a spot price sensor.
+
+Under **Configure** you can also schedule price changes ahead, each from a
+date and time.
 
 Each meter pair is one entry; you can add more. Everything can be changed
 later under **Configure**. [docs/configuration.md](docs/configuration.md)
@@ -79,6 +92,10 @@ Under **Settings > Dashboards > Energy**, in **Electricity grid**, choose
 
 If you set no price in the integration, you can also give the dashboard a
 price entity or a static price there.
+
+With an energy credit, keep **Netted grid import** in the dashboard. The
+cost sensor already leaves out the import taken from the credit, and
+**Billed grid import** shows the import that is billed.
 
 **Use the netted sensors in one grid connection only**, and do not keep a
 second grid connection with the raw meters. Both describe the same grid
@@ -101,11 +118,11 @@ What changes in the dashboard:
 Per interval, `net = (import at end − import at start) − (export at end −
 export at start)`. A positive net counts as import, a negative one as export.
 Over any run of intervals, netted import minus netted export equals raw
-import minus raw export.
+import minus raw export, as long as export offsets import one to one.
 
 [docs/how-it-works.md](docs/how-it-works.md) explains when an interval is
-booked, how prices are averaged, and what happens after a restart, a gap or
-a meter replacement.
+booked, how prices are averaged and changed, how the energy credit works, and
+what happens after a restart, a gap or a meter replacement.
 
 ## License
 

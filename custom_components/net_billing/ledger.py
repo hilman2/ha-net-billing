@@ -2,12 +2,15 @@
 """The netting arithmetic, free of Home Assistant.
 
 A ledger holds the two meter readings at the start of the open interval and
-the running totals. When an interval closes, the rise of the import meter
-minus the rise of the export meter is the interval's net: a positive net is
-billed import, a negative one billed export. Over any run of booked
-intervals the billed import minus the billed export therefore equals the raw
-import minus the raw export, because each interval starts from the readings
-the previous one closed with.
+the running totals. When an interval closes, the rise of the import meter is
+netted against the rise of the export meter, one kWh of export offsetting
+``export_offset`` kWh of import. What remains is netted import or netted
+export. Each interval starts from the readings the previous one closed with,
+so over any run of booked intervals netted import minus ``export_offset``
+times netted export equals the same difference of the raw rises.
+
+With an energy credit, netted export is also kept as a credit in kWh, and
+later netted import is taken from the credit first. Only the rest is billed.
 
 ``docs/how-it-works.md`` explains the rules for the user. This module is
 where they are decided.
@@ -15,20 +18,25 @@ where they are decided.
 
 from __future__ import annotations
 
+import calendar
 import math
 from dataclasses import dataclass
 from dataclasses import field
 from datetime import UTC
+from datetime import date
 from datetime import datetime
+from datetime import time
 from datetime import timedelta
 from datetime import tzinfo
 from enum import StrEnum
 from typing import Any
 
+from .const import CreditRule
+
 #: Revision of the stored shape. A payload with another revision is dropped
 #: and the ledger starts again, rather than being misread. Before 1.0 there
 #: is no migration.
-STORAGE_REVISION = 1
+STORAGE_REVISION = 2
 
 #: Interval lengths in minutes that tile an hour. Only these keep the grid
 #: aligned to the clock through a change of daylight saving time, which
@@ -44,6 +52,9 @@ DROP_TOLERANCE_KWH = 0.01
 #: cannot be real. A source that briefly reports 0 and then its true reading
 #: again would otherwise book its whole lifetime total as one interval.
 MAX_POWER_KW = 1000.0
+
+#: Sorts a credit that never expires after every other.
+_NEVER = datetime.max.replace(tzinfo=UTC)
 
 
 class Outcome(StrEnum):
@@ -111,6 +122,58 @@ def next_boundary(moment: datetime, minutes: int, zone: tzinfo) -> datetime:
         step = (moment - epoch) // timedelta(minutes=minutes) + 1
         result = epoch + step * timedelta(minutes=minutes)
     return result
+
+
+def net_of(rise_import: float, rise_export: float, export_offset: float) -> float:
+    """The net of one interval: positive for netted import, negative for netted export.
+
+    One kWh of export offsets ``export_offset`` kWh of import. Export that is
+    left once all import is offset is netted export, so offsetting the import
+    used up ``rise_import / export_offset`` kWh of it.
+
+    Args:
+        rise_import: Rise of the import meter in kWh, not negative.
+        rise_export: Rise of the export meter in kWh, not negative.
+        export_offset: Greater than 0.
+    """
+    offset = rise_export * export_offset
+    if rise_import >= offset:
+        return rise_import - offset
+    return -(rise_export - rise_import / export_offset)
+
+
+def credit_expiry(end: datetime, months: int, zone: tzinfo) -> datetime | None:
+    """When a credit earned in the interval that ends at ``end`` expires, in UTC.
+
+    A credit is valid until the end of the same calendar day ``months``
+    later, in local time; on a shorter month, until the end of its last day.
+
+    Args:
+        end: The boundary the interval ends at.
+        months: Months of validity, 0 for none.
+        zone: The local time zone.
+
+    Returns:
+        The aware moment of expiry, None for a credit that never expires.
+    """
+    if months <= 0:
+        return None
+    # The interval that ends at midnight belongs to the day before.
+    day = (end - timedelta(microseconds=1)).astimezone(zone).date()
+    year, month = divmod(day.month - 1 + months, 12)
+    year += day.year
+    month += 1
+    last = date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+    return datetime.combine(last + timedelta(days=1), time(), tzinfo=zone).astimezone(UTC)
+
+
+@dataclass
+class CreditLot:
+    """Credit earned on one day, which expires as a whole."""
+
+    kwh: float
+    expires: datetime | None
+    """In UTC; None for a credit that never expires."""
 
 
 @dataclass
@@ -209,9 +272,14 @@ class Booking:
     end: datetime
     outcome: Outcome
     net_kwh: float | None
-    """Import minus export over the interval; None if it was not booked."""
+    """Netted import if positive, netted export as a negative number; None if
+    the interval was not booked."""
     import_price: float | None
     export_price: float | None
+    credit_used: float = 0.0
+    """kWh of the netted import taken from the energy credit."""
+    credit_added: float = 0.0
+    """kWh of energy credit earned with the netted export."""
 
 
 @dataclass
@@ -226,11 +294,17 @@ class Ledger:
     base_import: float | None = None
     """Import meter reading in kWh at ``window_start``."""
     base_export: float | None = None
-    billed_import: float = 0.0
+    netted_import: float = 0.0
     """Total netted import in kWh."""
-    billed_export: float = 0.0
+    netted_export: float = 0.0
+    credit_used: float = 0.0
+    """Total netted import in kWh that was taken from the energy credit."""
+    credit_expired: float = 0.0
+    """Total energy credit in kWh that expired unused."""
+    credit_lots: list[CreditLot] = field(default_factory=list)
+    """The energy credit, earliest expiry first."""
     import_cost: float = 0.0
-    """Total cost of netted import, in the configured currency."""
+    """Total cost of the billed import, in the configured currency."""
     export_compensation: float = 0.0
     import_price: PriceAverage = field(default_factory=PriceAverage)
     export_price: PriceAverage = field(default_factory=PriceAverage)
@@ -238,6 +312,16 @@ class Ledger:
     held: bool = False
     """Whether the last booking found a reading that did not fit and left
     the interval open, so the next booking decides about it."""
+
+    @property
+    def billed_import(self) -> float:
+        """Total netted import in kWh that was not taken from the energy credit."""
+        return self.netted_import - self.credit_used
+
+    @property
+    def credit(self) -> float:
+        """The energy credit in kWh."""
+        return sum((lot.kwh for lot in self.credit_lots), 0.0)
 
     @property
     def started(self) -> bool:
@@ -260,11 +344,17 @@ class Ledger:
         for average in (self.import_price, self.export_price):
             average.close(now, max(now, window_start))
 
-    def net_so_far(self, import_kwh: float, export_kwh: float) -> float | None:
-        """Import minus export since the open interval started, None before it has."""
+    def net_so_far(
+        self, import_kwh: float, export_kwh: float, export_offset: float
+    ) -> float | None:
+        """The net of the open interval so far, None before it has started."""
         if self.base_import is None or self.base_export is None:
             return None
-        return (import_kwh - self.base_import) - (export_kwh - self.base_export)
+        return net_of(
+            max(import_kwh - self.base_import, 0.0),
+            max(export_kwh - self.base_export, 0.0),
+            export_offset,
+        )
 
     def close(
         self,
@@ -273,6 +363,9 @@ class Ledger:
         now: datetime,
         end: datetime,
         minutes: int,
+        export_offset: float = 1.0,
+        credit: CreditRule | None = None,
+        zone: tzinfo = UTC,
     ) -> Booking | None:
         """Close the open interval at the boundary ``end``.
 
@@ -286,6 +379,9 @@ class Ledger:
             now: The moment of the booking.
             end: The boundary the interval ends at.
             minutes: The interval length, to tell a merged interval.
+            export_offset: kWh of import that one kWh of export offsets.
+            credit: How netted export is kept as a credit, None for not at all.
+            zone: The local time zone, for the day a credit expires on.
 
         Returns:
             What happened, or None if nothing was closed: no interval was open
@@ -314,6 +410,7 @@ class Ledger:
         import_price = self.import_price.close(now, end)
         export_price = self.export_price.close(now, end)
         net: float | None = None
+        used = added = 0.0
         if dropped:
             outcome = Outcome.COUNTER_DROP
             self.start(import_kwh, export_kwh, end)
@@ -321,15 +418,23 @@ class Ledger:
             outcome = Outcome.IMPLAUSIBLE_JUMP
             self.start(import_kwh, export_kwh, end)
         else:
-            net = max(rise_import, 0.0) - max(rise_export, 0.0)
+            net = net_of(max(rise_import, 0.0), max(rise_export, 0.0), export_offset)
             merged = end - start > timedelta(minutes=minutes)
             outcome = Outcome.MERGED if merged else Outcome.BOOKED
+            if credit is not None:
+                self._expire_credit(end)
             if net > 0:
-                self.billed_import += net
+                self.netted_import += net
+                if credit is not None:
+                    used = self._take_credit(net)
+                    self.credit_used += used
                 if import_price is not None:
-                    self.import_cost += net * import_price
+                    self.import_cost += (net - used) * import_price
             elif net < 0:
-                self.billed_export -= net
+                self.netted_export -= net
+                if credit is not None:
+                    added = -net * credit.ratio
+                    self._add_credit(added, credit_expiry(end, credit.months, zone))
                 if export_price is not None:
                     self.export_compensation -= net * export_price
             # A meter that reads a little lower, within the tolerance, keeps
@@ -337,8 +442,42 @@ class Ledger:
             # would count its way back up as energy.
             self.start(max(import_kwh, base_import), max(export_kwh, base_export), end)
 
-        self.last_booking = Booking(start, end, outcome, net, import_price, export_price)
+        self.last_booking = Booking(
+            start, end, outcome, net, import_price, export_price, used, added
+        )
         return self.last_booking
+
+    def _expire_credit(self, end: datetime) -> None:
+        # A credit that expires at ``end`` still covers the interval that
+        # ends there.
+        kept = []
+        for lot in self.credit_lots:
+            if lot.expires is not None and lot.expires < end:
+                self.credit_expired += lot.kwh
+            else:
+                kept.append(lot)
+        self.credit_lots = kept
+
+    def _take_credit(self, kwh: float) -> float:
+        """Take up to ``kwh`` from the credit, the earliest to expire first."""
+        taken = 0.0
+        while self.credit_lots and taken < kwh:
+            lot = self.credit_lots[0]
+            part = min(lot.kwh, kwh - taken)
+            taken += part
+            lot.kwh -= part
+            if lot.kwh <= 0:
+                self.credit_lots.pop(0)
+        return taken
+
+    def _add_credit(self, kwh: float, expires: datetime | None) -> None:
+        # One lot per expiry keeps the stored credit to one entry per day.
+        for lot in self.credit_lots:
+            if lot.expires == expires:
+                lot.kwh += kwh
+                return
+        self.credit_lots.append(CreditLot(kwh, expires))
+        self.credit_lots.sort(key=lambda lot: lot.expires or _NEVER)
 
     def as_dict(self) -> dict[str, Any]:
         """The stored form."""
@@ -349,8 +488,17 @@ class Ledger:
             "window_start": None if self.window_start is None else self.window_start.isoformat(),
             "base_import": self.base_import,
             "base_export": self.base_export,
-            "billed_import": self.billed_import,
-            "billed_export": self.billed_export,
+            "netted_import": self.netted_import,
+            "netted_export": self.netted_export,
+            "credit_used": self.credit_used,
+            "credit_expired": self.credit_expired,
+            "credit_lots": [
+                {
+                    "kwh": lot.kwh,
+                    "expires": None if lot.expires is None else lot.expires.isoformat(),
+                }
+                for lot in self.credit_lots
+            ],
             "import_cost": self.import_cost,
             "export_compensation": self.export_compensation,
             "import_price": self.import_price.as_dict(),
@@ -378,14 +526,35 @@ class Ledger:
             window_start=window_start,
             base_import=_number(data.get("base_import")),
             base_export=_number(data.get("base_export")),
-            billed_import=_number(data.get("billed_import")) or 0.0,
-            billed_export=_number(data.get("billed_export")) or 0.0,
+            netted_import=_number(data.get("netted_import")) or 0.0,
+            netted_export=_number(data.get("netted_export")) or 0.0,
+            credit_used=_number(data.get("credit_used")) or 0.0,
+            credit_expired=_number(data.get("credit_expired")) or 0.0,
+            credit_lots=_credit_lots(data.get("credit_lots")),
             import_cost=_number(data.get("import_cost")) or 0.0,
             export_compensation=_number(data.get("export_compensation")) or 0.0,
             import_price=PriceAverage.from_dict(data.get("import_price")),
             export_price=PriceAverage.from_dict(data.get("export_price")),
             held=data.get("held") is True,
         )
+
+
+def _credit_lots(data: Any) -> list[CreditLot]:
+    """Read the stored credit; a lot that cannot be read is dropped."""
+    lots = []
+    for raw in data if isinstance(data, list) else []:
+        if not isinstance(raw, dict) or (kwh := _number(raw.get("kwh"))) is None:
+            continue
+        expires = None
+        if isinstance(stamp := raw.get("expires"), str):
+            try:
+                expires = datetime.fromisoformat(stamp)
+            except ValueError:
+                continue
+            if expires.tzinfo is None:
+                continue
+        lots.append(CreditLot(kwh, expires))
+    return lots
 
 
 def _number(value: Any) -> float | None:

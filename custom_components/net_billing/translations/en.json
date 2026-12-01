@@ -19,6 +19,21 @@
           "export_price_mode": "With a price, a sensor adds up the cost (import) or the compensation (export) per interval."
         },
         "sections": {
+          "rules": {
+            "name": "Netting rules",
+            "data": {
+              "export_offset": "Export offset ratio",
+              "credit": "Keep netted export as energy credit",
+              "credit_ratio": "Credit per kWh of netted export",
+              "credit_months": "Credit validity in months"
+            },
+            "data_description": {
+              "export_offset": "Within one interval, one kWh of export offsets this many kWh of import. 1 nets one to one.",
+              "credit": "Netted export becomes a credit in kWh. Later netted import is taken from the credit first, and only the rest is billed and priced.",
+              "credit_ratio": "kWh of credit for each kWh of netted export, e.g. 0.8. Only with an energy credit.",
+              "credit_months": "Months a credit stays valid, to the end of the same day. 0 keeps it without expiry. Only with an energy credit."
+            }
+          },
           "advanced": {
             "name": "Advanced",
             "data": {
@@ -69,7 +84,12 @@
       "same_entity": "Import and export must be two different sensors.",
       "invalid_interval": "The interval must be a whole number of minutes that divides an hour evenly: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 or 60.",
       "lead_too_long": "The booking lead time must be less than half the interval.",
-      "duplicate_pair": "This pair of meters is already set up."
+      "duplicate_pair": "This pair of meters is already set up.",
+      "invalid_offset": "The export offset ratio must be greater than 0.",
+      "invalid_credit_ratio": "The credit per kWh of netted export must be greater than 0.",
+      "change_in_past": "A price change must lie in the future.",
+      "change_without_price": "Enter the new price of the change.",
+      "invalid_change_time": "The time of the change cannot be read."
     }
   },
   "options": {
@@ -90,6 +110,21 @@
           "export_price_mode": "With a price, a sensor adds up the cost (import) or the compensation (export) per interval."
         },
         "sections": {
+          "rules": {
+            "name": "Netting rules",
+            "data": {
+              "export_offset": "Export offset ratio",
+              "credit": "Keep netted export as energy credit",
+              "credit_ratio": "Credit per kWh of netted export",
+              "credit_months": "Credit validity in months"
+            },
+            "data_description": {
+              "export_offset": "Within one interval, one kWh of export offsets this many kWh of import. 1 nets one to one.",
+              "credit": "Netted export becomes a credit in kWh. Later netted import is taken from the credit first, and only the rest is billed and priced.",
+              "credit_ratio": "kWh of credit for each kWh of netted export, e.g. 0.8. Only with an energy credit.",
+              "credit_months": "Months a credit stays valid, to the end of the same day. 0 keeps it without expiry. Only with an energy credit."
+            }
+          },
           "advanced": {
             "name": "Advanced",
             "data": {
@@ -119,6 +154,24 @@
           "import_price_addend": "Added after the factor, per kWh, e.g. grid fees. A negative value is subtracted."
         }
       },
+      "import_price_changes": {
+        "title": "Price changes of grid import",
+        "description": "Each change takes over at the time you set, in local time. Intervals booked before it keep their price. To add a change, enter its time and the new price; the page then comes again for the next one. Leave the time empty to go on.",
+        "data": {
+          "keep_changes": "Scheduled changes",
+          "change_from": "New change from",
+          "change_price": "New price",
+          "change_factor": "New factor",
+          "change_addend": "New surcharge"
+        },
+        "data_description": {
+          "keep_changes": "Clear a change to remove it.",
+          "change_from": "Date and time at which the change takes over.",
+          "change_price": "Fixed price per kWh from that time.",
+          "change_factor": "Factor from that time. Empty keeps the current one.",
+          "change_addend": "Surcharge per kWh from that time. Empty keeps the current one."
+        }
+      },
       "export_price": {
         "title": "Price of grid export",
         "description": "Prices are per kWh in the currency set in Home Assistant. An interval is priced at the average of the price over the interval.",
@@ -134,13 +187,36 @@
           "export_price_factor": "The price of the entity is multiplied by this, e.g. 0.01 for a price in cents or 1.19 to add 19 % tax.",
           "export_price_addend": "Added after the factor, per kWh, e.g. grid fees. A negative value is subtracted."
         }
+      },
+      "export_price_changes": {
+        "title": "Price changes of grid export",
+        "description": "Each change takes over at the time you set, in local time. Intervals booked before it keep their price. To add a change, enter its time and the new price; the page then comes again for the next one. Leave the time empty to go on.",
+        "data": {
+          "keep_changes": "Scheduled changes",
+          "change_from": "New change from",
+          "change_price": "New price",
+          "change_factor": "New factor",
+          "change_addend": "New surcharge"
+        },
+        "data_description": {
+          "keep_changes": "Clear a change to remove it.",
+          "change_from": "Date and time at which the change takes over.",
+          "change_price": "Fixed price per kWh from that time.",
+          "change_factor": "Factor from that time. Empty keeps the current one.",
+          "change_addend": "Surcharge per kWh from that time. Empty keeps the current one."
+        }
       }
     },
     "error": {
       "same_entity": "Import and export must be two different sensors.",
       "invalid_interval": "The interval must be a whole number of minutes that divides an hour evenly: 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30 or 60.",
       "lead_too_long": "The booking lead time must be less than half the interval.",
-      "duplicate_pair": "This pair of meters is already set up."
+      "duplicate_pair": "This pair of meters is already set up.",
+      "invalid_offset": "The export offset ratio must be greater than 0.",
+      "invalid_credit_ratio": "The credit per kWh of netted export must be greater than 0.",
+      "change_in_past": "A price change must lie in the future.",
+      "change_without_price": "Enter the new price of the change.",
+      "invalid_change_time": "The time of the change cannot be read."
     }
   },
   "selector": {
@@ -167,6 +243,23 @@
       },
       "netted_export": {
         "name": "Netted grid export"
+      },
+      "billed_import": {
+        "name": "Billed grid import"
+      },
+      "energy_credit": {
+        "name": "Energy credit",
+        "state_attributes": {
+          "next_expiry": {
+            "name": "Next expiry"
+          },
+          "next_expiry_kwh": {
+            "name": "Expiring next"
+          },
+          "expired": {
+            "name": "Expired in total"
+          }
+        }
       },
       "import_cost": {
         "name": "Netted import cost"
@@ -208,6 +301,12 @@
           },
           "export_price": {
             "name": "Export price"
+          },
+          "credit_used": {
+            "name": "Taken from credit"
+          },
+          "credit_added": {
+            "name": "Added to credit"
           }
         }
       }
