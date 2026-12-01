@@ -102,7 +102,15 @@ def next_boundary(moment: datetime, minutes: int, zone: tzinfo) -> datetime:
     # Adding in UTC rather than in local time: aware arithmetic in Python
     # adds to the wall clock and would skip or repeat an hour at a change of
     # daylight saving time.
-    return floor_boundary(moment.astimezone(UTC) + timedelta(minutes=minutes), minutes, zone)
+    result = floor_boundary(moment.astimezone(UTC) + timedelta(minutes=minutes), minutes, zone)
+    if result <= moment:
+        # A clock that changes by half an hour, as on Lord Howe Island, can
+        # floor an hourly grid back onto ``moment``. The UTC grid then gives
+        # the next boundary, and the local grid takes over again after it.
+        epoch = moment.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
+        step = (moment - epoch) // timedelta(minutes=minutes) + 1
+        result = epoch + step * timedelta(minutes=minutes)
+    return result
 
 
 @dataclass
@@ -131,7 +139,9 @@ class PriceAverage:
         """Take a new price reading, None for an unknown price."""
         self._accumulate(now)
         self.current = price
-        self.since = now
+        # close() may have set ``since`` to the coming boundary; the time up to
+        # it is counted at the old price already.
+        self.since = now if self.since is None else max(now, self.since)
         if price is not None:
             self.last_known = price
 
@@ -225,6 +235,9 @@ class Ledger:
     import_price: PriceAverage = field(default_factory=PriceAverage)
     export_price: PriceAverage = field(default_factory=PriceAverage)
     last_booking: Booking | None = None
+    held: bool = False
+    """Whether the last booking found a reading that did not fit and left
+    the interval open, so the next booking decides about it."""
 
     @property
     def started(self) -> bool:
@@ -240,6 +253,12 @@ class Ledger:
         self.base_import = import_kwh
         self.base_export = export_kwh
         self.window_start = window_start
+        self.held = False
+
+    def restart_prices(self, now: datetime, window_start: datetime) -> None:
+        """Let the price averages count from ``window_start`` on, dropping what they hold."""
+        for average in (self.import_price, self.export_price):
+            average.close(now, max(now, window_start))
 
     def net_so_far(self, import_kwh: float, export_kwh: float) -> float | None:
         """Import minus export since the open interval started, None before it has."""
@@ -258,7 +277,8 @@ class Ledger:
         """Close the open interval at the boundary ``end``.
 
         The readings are those just before ``end``. The next interval starts
-        from them, also when this one is not booked.
+        from them, also when this one is not booked, unless a reading does
+        not fit for the first time: then the interval stays open.
 
         Args:
             import_kwh: Import meter reading in kWh.
@@ -268,25 +288,38 @@ class Ledger:
             minutes: The interval length, to tell a merged interval.
 
         Returns:
-            What happened, or None if no interval was open: then this only
-            starts one.
+            What happened, or None if nothing was closed: no interval was open
+            and this starts one, or the interval was held open.
         """
         if not self.started or self.window_start is None:
             self.start(import_kwh, export_kwh, end)
+            self.restart_prices(now, end)
             return None
         assert self.base_import is not None and self.base_export is not None
+        base_import, base_export = self.base_import, self.base_export
+        rise_import = import_kwh - base_import
+        rise_export = export_kwh - base_export
         start = self.window_start
+        hours = max((end - start).total_seconds() / 3600, minutes / 60)
+        dropped = rise_import < -DROP_TOLERANCE_KWH or rise_export < -DROP_TOLERANCE_KWH
+        jumped = not dropped and max(rise_import, rise_export) / hours > MAX_POWER_KW
+        if (dropped or jumped) and not self.held:
+            # One reading that does not fit can be a stray, such as a 0 from
+            # a source that is starting up. The interval stays open with its
+            # old readings and the next booking decides: if the meter is back
+            # in line, both intervals are netted as one.
+            self.held = True
+            return None
+
         import_price = self.import_price.close(now, end)
         export_price = self.export_price.close(now, end)
-        rise_import = import_kwh - self.base_import
-        rise_export = export_kwh - self.base_export
-        hours = max((end - start).total_seconds() / 3600, minutes / 60)
-
         net: float | None = None
-        if rise_import < -DROP_TOLERANCE_KWH or rise_export < -DROP_TOLERANCE_KWH:
+        if dropped:
             outcome = Outcome.COUNTER_DROP
-        elif max(rise_import, rise_export) / hours > MAX_POWER_KW:
+            self.start(import_kwh, export_kwh, end)
+        elif jumped:
             outcome = Outcome.IMPLAUSIBLE_JUMP
+            self.start(import_kwh, export_kwh, end)
         else:
             net = max(rise_import, 0.0) - max(rise_export, 0.0)
             merged = end - start > timedelta(minutes=minutes)
@@ -299,8 +332,11 @@ class Ledger:
                 self.billed_export -= net
                 if export_price is not None:
                     self.export_compensation -= net * export_price
+            # A meter that reads a little lower, within the tolerance, keeps
+            # the reading it started from. Starting from the lower reading
+            # would count its way back up as energy.
+            self.start(max(import_kwh, base_import), max(export_kwh, base_export), end)
 
-        self.start(import_kwh, export_kwh, end)
         self.last_booking = Booking(start, end, outcome, net, import_price, export_price)
         return self.last_booking
 
@@ -319,6 +355,7 @@ class Ledger:
             "export_compensation": self.export_compensation,
             "import_price": self.import_price.as_dict(),
             "export_price": self.export_price.as_dict(),
+            "held": self.held,
         }
 
     @classmethod
@@ -332,6 +369,8 @@ class Ledger:
                 window_start = datetime.fromisoformat(raw)
             except ValueError:
                 return cls()
+            if window_start.tzinfo is None:
+                window_start = None
         import_source, export_source = data.get("import_source"), data.get("export_source")
         return cls(
             import_source=import_source if isinstance(import_source, str) else None,
@@ -345,6 +384,7 @@ class Ledger:
             export_compensation=_number(data.get("export_compensation")) or 0.0,
             import_price=PriceAverage.from_dict(data.get("import_price")),
             export_price=PriceAverage.from_dict(data.get("export_price")),
+            held=data.get("held") is True,
         )
 
 

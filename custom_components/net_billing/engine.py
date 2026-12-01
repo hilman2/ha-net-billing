@@ -77,6 +77,7 @@ class NettingEngine:
         self._unsubscribe: list[CALLBACK_TYPE] = []
         self._cancel_timer: CALLBACK_TYPE | None = None
         self._deferred = False
+        self._next_end: datetime | None = None
         self._booking_listeners: list[Callable[[], None]] = []
         self._reading_listeners: list[Callable[[], None]] = []
         self._warned: set[str] = set()
@@ -151,11 +152,10 @@ class NettingEngine:
 
     @property
     def window_end(self) -> datetime | None:
-        """The boundary the open interval ends at."""
-        start = self.ledger.window_start
-        if start is None:
+        """The boundary the next booking closes the open interval at."""
+        if self.ledger.window_start is None:
             return None
-        return next_boundary(start, self.settings.interval, dt_util.get_default_time_zone())
+        return self._next_end
 
     def readings(self) -> tuple[float, float] | None:
         """Both meter readings in kWh, or None while one of them is unusable."""
@@ -194,19 +194,26 @@ class NettingEngine:
         # Labelled by the boundary the booking at the next boundary will
         # close, so a start within the lead time is not taken for a gap.
         zone = dt_util.get_default_time_zone()
-        self.ledger.start(*readings, floor_boundary(now + self._lead, self.settings.interval, zone))
+        window_start = floor_boundary(now + self._lead, self.settings.interval, zone)
+        self.ledger.start(*readings, window_start)
+        self.ledger.restart_prices(now, window_start)
         self._store.async_delay_save(self.ledger.as_dict, PRICE_SAVE_DELAY)
 
     @callback
     def _schedule(self, after: datetime) -> None:
         """Schedule the booking for the first boundary after ``after``."""
         boundary = next_boundary(after, self.settings.interval, dt_util.get_default_time_zone())
+        self._next_end = boundary
         self._cancel_timer = async_track_point_in_utc_time(
             self.hass, self._on_timer, boundary - self._lead
         )
 
     @callback
-    def _on_timer(self, now: datetime) -> None:
+    def _on_timer(self, scheduled: datetime) -> None:
+        # The timer passes the time it was due, not the time it runs. After
+        # a suspended host they are hours apart, and the booking has to see
+        # the gap to net it as one interval.
+        now = dt_util.utcnow()
         self._cancel_timer = None
         if not self._deferred and self._source_just_reported(now):
             # The meters of one device are often written one after the
@@ -222,7 +229,9 @@ class NettingEngine:
             self.settings.interval,
             dt_util.get_default_time_zone(),
         )
-        self._schedule(end)
+        # Never before now plus the lead time, or the next timer would be due
+        # at once and close nothing.
+        self._schedule(max(end, now + self._lead))
         self.hass.async_create_task(self._async_book(now, end), eager_start=True)
 
     def _source_just_reported(self, now: datetime) -> bool:
@@ -247,6 +256,13 @@ class NettingEngine:
         booking = self.ledger.close(*readings, now, end, self.settings.interval)
         if booking is not None:
             self._log_booking(booking)
+        elif self.ledger.held:
+            _LOGGER.info(
+                "%s: a meter reading at %s does not fit; the interval stays open and "
+                "the next booking decides about it",
+                self.entry.title,
+                end.isoformat(),
+            )
         # Written before the sensors show the new totals. Shown first, a crash
         # before the write would restore the old totals, and Home Assistant
         # would read their fall as a meter reset and count them again.

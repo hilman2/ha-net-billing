@@ -52,21 +52,43 @@ def test_a_gap_is_booked_as_one_merged_interval():
     [
         # A new meter that starts again near zero.
         (3.0, Outcome.COUNTER_DROP),
-        # A source that reported 0 at the previous booking and is back at
-        # its lifetime total: 12 MWh in 15 minutes.
-        (12_100.0, Outcome.IMPLAUSIBLE_JUMP),
+        # A meter whose unit changed from kWh to Wh.
+        (100_000.0, Outcome.IMPLAUSIBLE_JUMP),
     ],
 )
-def test_a_counter_that_cannot_be_right_books_nothing(import_kwh, outcome):
+def test_a_reading_that_holds_and_cannot_be_right_books_nothing(import_kwh, outcome):
     ledger = Ledger()
     ledger.start(100.0, 50.0, T0)
-    booking = ledger.close(import_kwh, 50.0, _at(15), _at(15), 15)
+    # The first such reading only holds the interval open.
+    assert ledger.close(import_kwh, 50.0, _at(15), _at(15), 15) is None
+    booking = ledger.close(import_kwh, 50.0, _at(30), _at(30), 15)
 
     assert booking is not None and booking.outcome is outcome
     assert (ledger.billed_import, ledger.billed_export) == (0.0, 0.0)
     # The next interval nets from the new readings.
-    ledger.close(import_kwh + 0.5, 50.0, _at(30), _at(30), 15)
+    ledger.close(import_kwh + 0.5, 50.0, _at(45), _at(45), 15)
     assert ledger.billed_import == pytest.approx(0.5)
+
+
+def test_a_single_stray_zero_books_nothing_extra():
+    ledger = Ledger()
+    ledger.start(100.0, 50.0, T0)
+    assert ledger.close(100.2, 0.0, _at(15), _at(15), 15) is None
+    booking = ledger.close(100.4, 50.1, _at(30), _at(30), 15)
+
+    assert booking is not None and booking.outcome is Outcome.MERGED
+    assert ledger.billed_import == pytest.approx(0.3)
+    assert ledger.billed_export == 0.0
+
+
+def test_a_reading_that_wobbles_below_its_start_books_nothing():
+    ledger = Ledger()
+    ledger.start(100.0, 50.0, T0)
+    for quarter in range(1, 9):
+        export = 49.995 if quarter % 2 else 50.0
+        ledger.close(100.0, export, _at(15 * quarter), _at(15 * quarter), 15)
+
+    assert (ledger.billed_import, ledger.billed_export) == (0.0, 0.0)
 
 
 @pytest.mark.parametrize("minutes", [15, 60])
@@ -84,6 +106,16 @@ def test_the_grid_keeps_its_pace_through_a_change_of_daylight_saving_time(start,
         assert following - boundary == timedelta(minutes=minutes)
         local = following.astimezone(BERLIN)
         assert local.minute % minutes == 0 and local.second == 0
+        boundary = following
+
+
+def test_the_grid_moves_on_through_a_change_by_half_an_hour():
+    # Lord Howe Island moves its clock by 30 minutes, on 4 April 2026 back.
+    lord_howe = ZoneInfo("Australia/Lord_Howe")
+    boundary = datetime(2026, 4, 4, 12, 0, tzinfo=UTC)
+    for _ in range(8):
+        following = next_boundary(boundary, 60, lord_howe)
+        assert timedelta(0) < following - boundary <= timedelta(minutes=60)
         boundary = following
 
 

@@ -97,21 +97,25 @@ it can only make both netted figures smaller. The span is booked in the hour
 in which the booking happens. **Last interval balance** shows it with the
 outcome `merged`.
 
-### A meter goes back
+### A meter reading does not fit
 
-If a meter reads more than 0.01 kWh below its reading at the start of the
-interval, the meter was replaced or misread. The interval is not booked
-(`counter_drop`), and the next interval starts from the current readings.
-Smaller drops count as no change, as some sources round a converted value
-differently from one reading to the next.
+Two kinds of reading cannot be right for a meter:
 
-### A meter jumps
+- it is more than 0.01 kWh below its reading at the start of the interval,
+- it rose faster than an average of 1000 kW over the interval.
 
-If a meter rose faster than an average of 1000 kW over the interval, the
-interval is not booked either (`implausible_jump`). This happens when a
-source briefly reports 0 and then its full reading again.
+The first booking that finds such a reading books nothing and leaves the
+interval open with its old readings. A source that reports 0 once while it
+starts up, or one wrong value, does no harm that way: if the next booking
+finds the meter back in line, both intervals are netted as one (`merged`).
 
-Both cases are written to the log as a warning.
+If the next booking finds such a reading again, the meter was replaced, or
+its source now reports in another unit. The open intervals are not booked
+(`counter_drop` or `implausible_jump`), and netting starts again from the
+current readings. Both cases are written to the log as a warning.
+
+A meter that reads lower by less than 0.01 kWh counts as unchanged. Some
+sources round a converted value differently from one reading to the next.
 
 ## Restarts
 
@@ -127,7 +131,8 @@ the recorder as for any other sensor.
 ## Daylight saving time
 
 Intervals are aligned to the local clock, and only lengths that divide an
-hour evenly are allowed. A change of daylight saving time moves the clock by
-a whole hour, so the grid stays on the clock through it, and every interval
-keeps its length. In a zone whose offset is not a whole number of hours, such
+hour evenly are allowed. Almost everywhere a change of daylight saving time
+moves the clock by a whole hour, so the grid stays on the clock through it,
+and every interval keeps its length. On Lord Howe Island the clock moves by
+30 minutes; there one hourly interval at the change is 30 minutes long. In a zone whose offset is not a whole number of hours, such
 as India, hourly intervals start at the local full hour.
