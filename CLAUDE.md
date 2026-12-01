@@ -39,7 +39,8 @@ with HA 2026.10.4), so the two-step install of ha-sunspec2 is not needed.
 - `engine.py`: Home Assistant glue. Watches meters and price entities, books
   each interval `booking_lead` seconds before its boundary, keeps the ledger in
   a `Store` (`net_billing.<entry_id>`).
-- `sensor.py`: the six sensors, all fed by the engine.
+- `sensor.py`: the sensors, all fed by the engine; some exist only with a
+  price or an energy credit.
 - `config_flow.py`: config and options flow share their steps
   (`SchemaConfigFlowHandler`). Everything lives in `entry.options`.
 - `translations/`: en, de, es. No `strings.json`; edit all three.
